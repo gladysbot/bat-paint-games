@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#fbf4e6">
+  <title>Château Chroma · Prune Arcade</title>
+  <link rel="icon" type="image/svg+xml" href="./art/brand.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./art.js"></script>
+  <script defer src="./layout.js"></script>
+  <script defer src="./flight.js"></script>
+  <script defer src="./tilt.js"></script>
+  <script defer src="./game.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="rainbow" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#ff94a8" offset="0"/><stop stop-color="#ff97ac" offset=".33"/><stop stop-color="#ffdb78" offset=".35"/><stop stop-color="#ffdb78" offset=".62"/><stop stop-color="#8cdecc" offset=".64"/></linearGradient>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="m3 9 4 0 5 -4v14l-5 -4H3z"/><path d="M16 8q4 4 0 8m3 -11q7 7 0 14"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="m3 9 4 0 5 -4v14l-5 -4H3z"/><path d="m16 9 6 6m0 -6 -6 6"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2q.5 -3.4 4 -2.4q4.2 1.4 .3 4.4q-2 1.3 -1.9 3"/><circle cx="11.8" cy="17" r=".95" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21 7 4q4 -3 8 0q3 2 6 0l-2 9q-4 2 -7 0q-3 -2 -6 0" fill="#ffcd66"/><path d="m3 21 5 0"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4q-1 0 -1 2v12q0 3 2 2l12 -7q2 -1 0 -2Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2C10 7 4 11 4 16a8 7.5 0 0 0 16 0c0-5-6-10-8-14Z" fill="currentColor"/><path d="M8 15q-1 3 2 4" stroke="#fff9de" stroke-width="1.8"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9 -11"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19.5 10c0 5-7.5 12-7.5 12S4.5 15 4.5 10a7.5 7.5 0 0 1 15 0Z"/><circle cx="12" cy="9.8" r="2.4"/></symbol>
+      <symbol id="i-brush" viewBox="0 0 24 24"><path d="m11 13 8 -10q1.7 -2 3 .1q1 1.2 -.7 3.5l-8 9Z" fill="#ffdb8c"/><path d="M12 13q-4 -2 -6 2q-1 4 -4 4q2 4 7 2q5 -1 5 -6Z" fill="#fff7db"/><path d="m11 13 3 3"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="4" y="6.5" width="17" height="11" rx="2.5" transform="rotate(-17 12 12)"/><path d="m7 12 .6 2m9 -12 3 1m-16 17 3 1"/></symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 7 -2 7 -7 3 3 -8Z" fill="#ffc876"/><path d="m10 9 4 5"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0 -12 -12 12"/></symbol>
+      <symbol id="i-replay" viewBox="0 0 24 24"><path d="M5 11a7.5 7.5 0 1 1 1.3 6M4 5v6h6"/></symbol>
+    </defs>
+  </svg>
+  <div class="page">
+    <header class="masthead">
+      <div class="brand"><img src="./art/brand.svg" alt=""><span>Prune <b>Arcade</b></span></div>
+      <nav aria-label="Options du jeu">
+        <button class="nav-button" id="center" aria-label="Recentrer l’inclinaison" hidden><svg class="icon"><use href="#i-compass"/></svg><span>Recentrer</span></button>
+        <button class="nav-button" id="tilt" hidden><svg class="icon"><use href="#i-phone"/></svg><span>Incliner</span></button>
+        <button class="nav-button" id="sound" aria-label="Son" aria-pressed="true"><svg class="icon"><use href="#i-sound"/></svg><span>Son activé</span></button>
+        <button class="nav-button" id="help"><svg class="icon"><use href="#i-help"/></svg><span>Comment jouer</span></button>
+      </nav>
+    </header>
+    <main>
+      <section class="cabinet" id="game" data-phase="welcome" aria-label="Château Chroma">
+        <div class="stage" id="stage" tabindex="-1">
+          <svg id="world" xmlns="http://www.w3.org/2000/svg" aria-label="Prune, une grande chauve-souris au béret rose, vole près d’un château sur une île flottante." role="img">
+            <svg id="background" viewBox="0 0 1440 630" preserveAspectRatio="none"></svg>
+            <g id="airflow" aria-hidden="true"></g><g id="island"></g><g id="aim"></g><g id="pilot"></g><g id="effects"></g>
+            <svg id="foreground" viewBox="0 0 1440 630" preserveAspectRatio="none"></svg>
+          </svg>
+          <div class="grain" aria-hidden="true"></div>
+          <div class="top-hud">
+            <div class="escale"><svg class="icon"><use href="#i-flag"/></svg><span>Escale <strong id="stage-number">01</strong><i> / </i>03</span></div>
+            <div class="paint-meter" role="progressbar" aria-label="Murs peints de ce château" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><svg class="icon"><use href="#i-brush"/></svg><div id="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></div><b id="wall-count">0/4</b></div>
+          </div>
+          <div class="intro" id="intro">
+            <h1><img src="./art/title.svg" alt="Château Chroma"></h1>
+            <p>Avec Prune, mets de la couleur<br>sur les trois châteaux du ciel&nbsp;!</p>
+            <button id="start" class="action"><svg class="icon"><use href="#i-play"/></svg>Jouer</button>
+          </div>
+          <div class="intro win" id="win" hidden>
+            <div class="win-stars" aria-hidden="true">✦ ★ ✦</div><h2>Bravo,<br><em>artiste&nbsp;!</em></h2>
+            <p>Tu as peint les trois châteaux.<br>Quel beau voyage, Prune&nbsp;!</p>
+            <button id="replay" class="action"><svg class="icon"><use href="#i-replay"/></svg>Rejouer</button>
+          </div>
+          <div class="toast" id="toast" hidden></div>
+          <div class="landmark"><svg class="icon"><use href="#i-pin"/></svg><span id="landmark">Castel Lilas</span></div>
+          <div class="sensor-note" role="status" id="sensor-note" hidden></div>
+        </div>
+        <div class="deck">
+          <div class="steering">
+            <div id="stick" role="group" aria-label="Manette de direction tactile"><i class="n"></i><i class="e"></i><i class="s"></i><i class="w"></i><span class="knob"></span></div>
+            <div class="steer-copy"><strong>Diriger</strong><span class="desktop-keys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span><span class="touch-help">Glisse le pouce</span></div>
+          </div>
+          <div class="palette" role="group" aria-label="Couleur du pinceau"><span>Ta palette</span><div class="swatches" id="swatches"></div></div>
+          <button id="paint" class="paint-action" aria-label="Peindre"><svg class="icon"><use href="#i-brush"/></svg><b>Peindre</b><kbd>Espace</kbd></button>
+        </div>
+      </section>
+      <section class="route" aria-label="Progression du voyage">
+        <div class="route-title"><svg class="icon"><use href="#i-compass"/></svg><div><h2>Le carnet de vol</h2><span id="tour-count">0 sur 3 coloriés</span></div></div>
+        <ol id="itinerary"></ol>
+      </section>
+      <p id="live" class="sr-only" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+  <dialog id="guide" aria-labelledby="guide-title"><div class="guide-head"><img src="./art/brand.svg" alt=""><button class="round" id="close-guide" aria-label="Fermer"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <h2 id="guide-title">Comment jouer&nbsp;?</h2>
+    <p>Prune vole toute seule. Ensemble, coloriez les quatre murs de chaque château&nbsp;!</p>
+    <ul><li><b>Dirige Prune</b> avec la manette, les flèches, WASD ou ZQSD.</li><li><b>Choisis une couleur</b> ou laisse le pinceau arc-en-ciel changer de couleur à chaque touche.</li><li><b>Peins</b> avec le gros bouton ou la barre d’espace. Tu peux garder le bouton appuyé.</li></ul>
+    <p id="sensor-help" hidden>En paysage, «&nbsp;Incliner&nbsp;» règle le vol sur la position de ton téléphone. La manette reste disponible.</p>
+    <button class="action" id="understood">Compris&nbsp;!</button>
+  </dialog>
+  <noscript>Active JavaScript pour jouer à Château Chroma.</noscript>
+</body>
+</html>
