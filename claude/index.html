@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3b2a7a">
+<title>Pipa la chauve-souris peintre</title>
+<style>
+  :root {
+    --ink: #2b1b5a;
+    --cream: #fff8e7;
+    --sun: #ffc93c;
+    --pink: #ff5d8f;
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #2b1b5a;
+    font-family: "Baloo 2", "Chalkboard SE", "Comic Sans MS", "Trebuchet MS", "Arial Rounded MT Bold", system-ui, sans-serif;
+    color: var(--ink);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    overscroll-behavior: none; touch-action: none;
+  }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s; }
+  body[data-mode="playing"] #hud { opacity: 1; }
+  #progress {
+    position: absolute; top: calc(8px + var(--sat)); left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; align-items: center; padding: 5px 12px;
+    background: rgba(255, 248, 231, .88); border: 3px solid #fff; border-radius: 999px;
+    box-shadow: 0 4px 0 rgba(43, 27, 90, .25);
+  }
+  .pip { width: 30px; height: 30px; transition: transform .3s; }
+  .pip svg { width: 100%; height: 100%; display: block; }
+  .pip .c { fill: #c9c6d6; stroke: #8f8aa8; stroke-width: 2; stroke-linejoin: round; transition: fill .4s, stroke .4s; }
+  .pip.done { animation: pop .6s cubic-bezier(.3, 1.8, .5, 1); }
+  .pip.done:nth-child(1) .c { fill: #ff5d8f; stroke: #c22c5f; }
+  .pip.done:nth-child(2) .c { fill: #ffb020; stroke: #c27a00; }
+  .pip.done:nth-child(3) .c { fill: #3ecf8e; stroke: #1b8f5c; }
+  .pip.done:nth-child(4) .c { fill: #3fa9f5; stroke: #1c6fb5; }
+  .pip.done:nth-child(5) .c { fill: #a66bff; stroke: #6a36c2; }
+  @keyframes pop { 0% { transform: scale(.4) rotate(-20deg); } 100% { transform: scale(1) rotate(0); } }
+
+  .round {
+    pointer-events: auto; position: absolute; width: 46px; height: 46px; border-radius: 50%;
+    border: 3px solid #fff; background: rgba(255, 248, 231, .88); color: var(--ink);
+    display: grid; place-items: center; padding: 0; cursor: pointer;
+    box-shadow: 0 4px 0 rgba(43, 27, 90, .25); font: inherit;
+  }
+  .round svg { width: 26px; height: 26px; }
+  .round:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(43, 27, 90, .25); }
+  #btn-sound { top: calc(8px + var(--sat)); right: calc(10px + var(--sar)); }
+  #btn-recenter { top: calc(8px + var(--sat)); right: calc(64px + var(--sar)); display: none; }
+  body[data-tilt="on"] #btn-recenter { display: grid; }
+  #btn-sound[aria-pressed="false"] .wave { display: none; }
+  #btn-sound[aria-pressed="true"] .cross { display: none; }
+
+  #hint {
+    position: absolute; top: calc(58px + var(--sat)); left: 50%; transform: translateX(-50%);
+    background: rgba(43, 27, 90, .78); color: #fff; padding: 6px 16px; border-radius: 999px;
+    font-size: clamp(14px, 2.6vw, 20px); font-weight: 700; white-space: nowrap;
+    opacity: 0; transition: opacity .5s;
+  }
+  #hint.show { opacity: 1; }
+
+  /* touch controls */
+  #stick, #btn-paint { display: none; }
+  body.touch[data-mode="playing"] #stick, body.touch[data-mode="playing"] #btn-paint { display: block; }
+  #stick {
+    position: absolute; left: calc(26px + var(--sal)); bottom: calc(22px + var(--sab));
+    width: 128px; height: 128px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.18) 0 55%, rgba(255,255,255,.34) 56% 100%);
+    border: 3px solid rgba(255, 255, 255, .75);
+  }
+  #stick::before, #stick::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 76%; height: 76%;
+    transform: translate(-50%, -50%); opacity: .7;
+    background:
+      conic-gradient(from -20deg at 50% 0, transparent 0 0) no-repeat;
+  }
+  #knob {
+    position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px;
+    border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffe9a8 45%, #ffc93c);
+    border: 3px solid #fff; box-shadow: 0 4px 0 rgba(43, 27, 90, .3);
+  }
+  .arrow { position: absolute; width: 0; height: 0; border: 9px solid transparent; opacity: .85; }
+  .arrow.u { left: 50%; top: 5px; margin-left: -9px; border-bottom-color: #fff; border-top-width: 0; }
+  .arrow.d { left: 50%; bottom: 5px; margin-left: -9px; border-top-color: #fff; border-bottom-width: 0; }
+  .arrow.l { top: 50%; left: 5px; margin-top: -9px; border-right-color: #fff; border-left-width: 0; }
+  .arrow.r { top: 50%; right: 5px; margin-top: -9px; border-left-color: #fff; border-right-width: 0; }
+  #btn-paint {
+    pointer-events: auto; position: absolute; right: calc(26px + var(--sar)); bottom: calc(22px + var(--sab));
+    width: 124px; height: 124px; border-radius: 50%; border: 5px solid #fff; padding: 0; cursor: pointer;
+    background: radial-gradient(circle at 35% 28%, #ff9dbb, #ff5d8f 55%, #e0326b);
+    box-shadow: 0 7px 0 #a81f4d, 0 12px 18px rgba(43, 27, 90, .35);
+    touch-action: none;
+  }
+  #btn-paint svg { width: 78px; height: 78px; display: block; margin: auto; }
+  #btn-paint.down { transform: translateY(5px); box-shadow: 0 2px 0 #a81f4d, 0 5px 10px rgba(43, 27, 90, .35); }
+
+  /* ---------- Screens ---------- */
+  .screen {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    padding: calc(10px + var(--sat)) calc(16px + var(--sar)) calc(10px + var(--sab)) calc(16px + var(--sal));
+  }
+  body[data-mode="menu"] #start { display: flex; }
+  body[data-mode="won"] #win { display: flex; }
+  #start { background: radial-gradient(ellipse at 50% 40%, rgba(43, 27, 90, .12), rgba(43, 27, 90, .55)); }
+  .card { display: flex; align-items: center; gap: clamp(12px, 4vw, 44px); max-width: 900px; width: 100%; }
+  .mascot { flex: 0 0 auto; width: clamp(110px, min(30vw, 62vh), 300px); animation: bob 2.4s ease-in-out infinite; filter: drop-shadow(0 10px 0 rgba(43, 27, 90, .25)); }
+  .mascot svg { width: 100%; height: auto; display: block; }
+  .mascot .wing { transform-origin: 150px 120px; animation: flap .5s ease-in-out infinite alternate; }
+  @keyframes bob { 50% { transform: translateY(-10px) rotate(-2deg); } }
+  @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(.72); } }
+  .panel { flex: 1 1 auto; min-width: 0; text-align: center; }
+  h1 {
+    margin: 0; font-size: clamp(22px, min(6.4vw, 11.5vh), 60px); line-height: 1; color: #fff; font-weight: 800; letter-spacing: .5px;
+    text-shadow: 0 3px 0 #ff5d8f, 0 6px 0 #2b1b5a, 0 10px 18px rgba(0, 0, 0, .3);
+  }
+  h1 span { color: var(--sun); }
+  .sub { margin: min(8px, 1.6vh) 0 min(12px, 2.4vh); color: #fff; font-size: clamp(14px, min(3vw, 5.4vh), 24px); font-weight: 700; text-shadow: 0 2px 0 rgba(43, 27, 90, .7); }
+  .how { display: flex; justify-content: center; gap: clamp(8px, 2vw, 18px); margin: 0 0 min(14px, 3vh); padding: 0; list-style: none; }
+  .how li {
+    background: rgba(255, 248, 231, .93); border-radius: 16px; padding: min(6px, 1.2vh) 12px min(5px, 1vh); font-weight: 700;
+    font-size: clamp(11px, 1.9vw, 15px); display: flex; flex-direction: column; align-items: center; gap: 2px;
+    border: 3px solid #fff; box-shadow: 0 4px 0 rgba(43, 27, 90, .25); min-width: 84px;
+  }
+  .how svg { width: clamp(24px, min(6vw, 9vh), 44px); height: clamp(24px, min(6vw, 9vh), 44px); }
+  .big {
+    font: inherit; font-weight: 800; font-size: clamp(20px, min(5vw, 8vh), 38px); color: var(--ink); cursor: pointer;
+    background: linear-gradient(#ffe17a, #ffc93c); border: 5px solid #fff; border-radius: 999px;
+    padding: min(8px, 1.6vh) clamp(28px, 7vw, 64px); box-shadow: 0 7px 0 #c98a00, 0 14px 22px rgba(43, 27, 90, .35);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  .big:active { transform: translateY(5px); box-shadow: 0 2px 0 #c98a00; animation: none; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  .small {
+    font: inherit; font-weight: 700; font-size: clamp(12px, 2.2vw, 16px); color: #fff; cursor: pointer;
+    background: rgba(43, 27, 90, .6); border: 2px solid rgba(255, 255, 255, .8); border-radius: 999px;
+    padding: min(6px, 1.2vh) 16px; margin-top: min(14px, 3.6vh);
+  }
+  .small[aria-pressed="true"] { background: #1b8f5c; }
+  #tilt-status { min-height: 1.3em; margin: min(6px, 1vh) 0 0; color: #fff; font-weight: 700; font-size: clamp(11px, 2vw, 15px); text-shadow: 0 2px 0 rgba(43, 27, 90, .7); }
+  .keys { margin: 4px 0 0; color: rgba(255, 255, 255, .9); font-size: 13px; font-weight: 600; text-shadow: 0 1px 0 rgba(43, 27, 90, .7); }
+  body.touch .keys { display: none; }
+
+  #win { background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .05), rgba(43, 27, 90, .35)); flex-direction: column; text-align: center; }
+  #win h2 {
+    margin: 0; font-size: clamp(44px, 12vw, 104px); line-height: 1; color: var(--sun); font-weight: 800;
+    text-shadow: 0 4px 0 #ff5d8f, 0 8px 0 #2b1b5a, 0 14px 22px rgba(0, 0, 0, .3);
+    animation: bravo 1s cubic-bezier(.3, 1.7, .5, 1) both;
+  }
+  @keyframes bravo { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
+  #win p { margin: 6px 0 16px; color: #fff; font-size: clamp(16px, 3.4vw, 28px); font-weight: 700; text-shadow: 0 2px 0 rgba(43, 27, 90, .8); }
+  .stars { font-size: 0; margin-bottom: 4px; }
+  .stars svg { width: clamp(34px, 8vw, 60px); height: clamp(34px, 8vw, 60px); margin: 0 4px; animation: bravo .8s cubic-bezier(.3, 1.7, .5, 1) both; }
+  .stars svg:nth-child(2) { animation-delay: .15s; transform: translateY(-8px); }
+  .stars svg:nth-child(3) { animation-delay: .3s; }
+
+  /* ---------- Portrait ---------- */
+  #rotate {
+    position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: linear-gradient(#3b2a7a, #c85aa8); color: #fff; text-align: center; padding: 24px;
+  }
+  body.portrait #rotate { display: flex; }
+  #rotate svg { width: 150px; height: 150px; animation: turn 2.2s ease-in-out infinite; }
+  @keyframes turn { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  #rotate strong { font-size: 30px; line-height: 1.1; text-shadow: 0 3px 0 rgba(43, 27, 90, .6); }
+  #rotate span { font-size: 17px; font-weight: 600; opacity: .95; }
+  @media (prefers-reduced-motion: reduce) { .big, .mascot, #rotate svg { animation: none; } }
+</style>
+</head>
+<body data-mode="menu" data-tilt="off">
+<canvas id="game" role="img" aria-label="Pipa la chauve-souris vole vers des châteaux à peindre"></canvas>
+
+<div id="hud">
+  <div id="progress" role="progressbar" aria-label="Châteaux peints" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-valuetext="0 château peint sur 5"></div>
+  <div id="hint" aria-live="polite"></div>
+  <button id="btn-recenter" class="round" type="button" aria-label="Recentrer le téléphone" title="Recentrer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+  </button>
+  <button id="btn-sound" class="round" type="button" aria-label="Son" aria-pressed="true" title="Son">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cross" d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
+  <div id="stick" aria-hidden="true"><i class="arrow u"></i><i class="arrow d"></i><i class="arrow l"></i><i class="arrow r"></i><div id="knob"></div></div>
+  <button id="btn-paint" type="button" aria-label="Lancer la peinture">
+    <svg viewBox="0 0 64 64"><path fill="#fff" d="M32 6c5 0 6 7 10 9s10-3 13 1-3 8-2 12 8 5 7 10-8 3-11 6 0 10-5 12-7-5-11-5-7 7-12 5-2-9-5-12-10-1-11-6 6-6 7-10-5-8-2-12 9 1 13-1 4-9 9-9z"/><circle cx="26" cy="26" r="5" fill="#ffd0de"/></svg>
+  </button>
+</div>
+
+<section id="start" class="screen" aria-labelledby="title">
+  <div class="card">
+    <div class="mascot" aria-hidden="true">
+      <svg viewBox="0 0 300 240">
+        <g class="wing">
+          <path d="M150 120 C110 50 50 40 8 70 C30 78 34 96 30 116 C48 104 62 110 68 130 C82 116 98 122 104 142 C118 130 136 134 150 150Z" fill="#7a4fd6" stroke="#2b1b5a" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M150 120 C190 50 250 40 292 70 C270 78 266 96 270 116 C252 104 238 110 232 130 C218 116 202 122 196 142 C182 130 164 134 150 150Z" fill="#7a4fd6" stroke="#2b1b5a" stroke-width="6" stroke-linejoin="round"/>
+        </g>
+        <path d="M112 62 L98 8 L142 44Z M188 62 L202 8 L158 44Z" fill="#9a6bf0" stroke="#2b1b5a" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M114 52 L106 24 L130 44Z M186 52 L194 24 L170 44Z" fill="#ff9dbb"/>
+        <ellipse cx="150" cy="128" rx="62" ry="74" fill="#9a6bf0" stroke="#2b1b5a" stroke-width="6"/>
+        <ellipse cx="150" cy="158" rx="36" ry="38" fill="#d9c4ff"/>
+        <circle cx="126" cy="104" r="17" fill="#fff" stroke="#2b1b5a" stroke-width="4"/><circle cx="174" cy="104" r="17" fill="#fff" stroke="#2b1b5a" stroke-width="4"/>
+        <circle cx="129" cy="106" r="8" fill="#2b1b5a"/><circle cx="171" cy="106" r="8" fill="#2b1b5a"/>
+        <circle cx="132" cy="102" r="3" fill="#fff"/><circle cx="174" cy="102" r="3" fill="#fff"/>
+        <ellipse cx="108" cy="126" rx="10" ry="6" fill="#ff9dbb"/><ellipse cx="192" cy="126" rx="10" ry="6" fill="#ff9dbb"/>
+        <path d="M130 130 Q150 152 170 130" fill="#5a2140" stroke="#2b1b5a" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M139 134 l4 9 l5-8z M161 134 l-4 9 l-5-8z" fill="#fff"/>
+        <ellipse cx="150" cy="122" rx="5" ry="3.5" fill="#2b1b5a"/>
+        <path d="M128 200 q-4 12 -12 12 M172 200 q4 12 12 12" stroke="#2b1b5a" stroke-width="6" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="panel">
+      <h1 id="title">Pipa <span>la chauve-souris</span> peintre</h1>
+      <p class="sub">Colorie les 5 châteaux gris&nbsp;!</p>
+      <ul class="how">
+        <li><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="#e9dcff" stroke="#2b1b5a" stroke-width="3"/><circle cx="22" cy="22" r="8" fill="#ffc93c" stroke="#2b1b5a" stroke-width="3"/><path d="M22 6l4 5h-8zM22 38l4-5h-8zM6 22l5-4v8zM38 22l-5-4v8z" fill="#2b1b5a"/></svg>Dirige</li>
+        <li><svg viewBox="0 0 64 64"><path fill="#ff5d8f" stroke="#2b1b5a" stroke-width="3" stroke-linejoin="round" d="M32 6c5 0 6 7 10 9s10-3 13 1-3 8-2 12 8 5 7 10-8 3-11 6 0 10-5 12-7-5-11-5-7 7-12 5-2-9-5-12-10-1-11-6 6-6 7-10-5-8-2-12 9 1 13-1 4-9 9-9z"/></svg>Lance la peinture</li>
+        <li><svg viewBox="0 0 44 44"><path d="M5 40V14h4v4h4v-4h4v8h10v-8h4v4h4v-4h4v26z" fill="#3fa9f5" stroke="#2b1b5a" stroke-width="3" stroke-linejoin="round"/><path d="M18 40V31a4 4 0 0 1 8 0v9z" fill="#2b1b5a"/></svg>5 châteaux</li>
+      </ul>
+      <button id="btn-start" class="big" type="button">Jouer&nbsp;!</button>
+      <div>
+        <button id="btn-tilt" class="small" type="button" aria-pressed="false">Diriger en penchant le téléphone</button>
+      </div>
+      <p id="tilt-status" role="status" aria-live="polite"></p>
+      <p class="keys">Clavier&nbsp;: flèches (ou ZQSD / WASD) pour voler, Espace pour peindre.</p>
+    </div>
+  </div>
+</section>
+
+<section id="win" class="screen" aria-labelledby="win-title">
+  <div class="stars" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#ffc93c" stroke="#2b1b5a" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#ffc93c" stroke="#2b1b5a" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#ffc93c" stroke="#2b1b5a" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  </div>
+  <h2 id="win-title">Bravo&nbsp;!</h2>
+  <p>Tous les châteaux sont en couleurs&nbsp;!</p>
+  <button id="btn-restart" class="big" type="button">Rejouer</button>
+</section>
+
+<div id="rotate" role="alertdialog" aria-label="Tourne ton téléphone">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="30" y="10" width="40" height="80" rx="8" fill="#fff8e7" stroke="#2b1b5a" stroke-width="5"/><rect x="36" y="20" width="28" height="56" rx="3" fill="#ff9dbb"/><circle cx="50" cy="83" r="3" fill="#2b1b5a"/></svg>
+  <strong>Tourne ton téléphone</strong>
+  <span>Le jeu se joue à l'horizontale.</span>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   Constantes
+   ============================================================ */
+const TARGET = 5;                // châteaux à peindre
+const BAT_Z = 9;                 // distance caméra → chauve-souris
+const CRUISE = 20, SLOW = 6;     // vitesse d'avance (unités/s)
+const SPAWN_Z = 115, GAP_Z = 62;
+const X_LIM = 10, Y_MIN = 1.6, Y_MAX = 8.6;
+const FIRE_EVERY = 0.26;
+const BALL_SPEED = 75;
+const BALL_RANGE = 50;           // portée : on peint quand le château est assez près pour bien voir
+const HIT_HALF = 6.1;            // demi-largeur de touche (généreuse)
+const PAINTS = ['#ff5d8f', '#ffb020', '#3ecf8e', '#3fa9f5', '#a66bff', '#ff7a3d'];
+const PAINTS_DARK = ['#c22c5f', '#c27a00', '#1b8f5c', '#1c6fb5', '#6a36c2', '#c24a14'];
+const PARTS = ['wall', 'left', 'right', 'keep', 'roofs'];
+const PART_POS = { wall: [0, 2.2], left: [-4, 3.6], right: [4, 3.6], keep: [0, 6], roofs: [0, 9] };
+const TILT = { range: 20, dead: 3.5, smooth: 0.18, calibSamples: 12 };
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('game');
+const ctx = canvas.getContext('2d');
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// PRNG déterministe pour le décor (même scène à chaque partie)
+let seed = 20261128;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+/* ============================================================
+   État
+   ============================================================ */
+let W = 0, H = 0, DPR = 1, F = 300, HORIZON = 200;
+let mode = 'menu';              // menu | playing | won
+let paused = false;
+let time = 0, lastT = 0;
+let dist = 0;                   // distance parcourue (défilement du sol)
+let speed = CRUISE;
+const bat = { x: 0, y: 4.2, vx: 0, vy: 0, bank: 0, recoil: 0 };
+let cam = { x: 0, y: 6.9 };
+let castles = [], balls = [], drops = [], confetti = [], floats = [], props = [];
+let painted = 0, shots = 0, hits = 0, castleSeq = 0, paintIx = 0;
+let fireCooldown = 0, winTimer = 0, hintTimer = 0;
+const input = { kx: 0, ky: 0, sx: 0, sy: 0, tx: 0, ty: 0, fireKey: false, firePtr: 0, x: 0, y: 0, source: 'none' };
+const keys = new Set();
+const tilt = { status: 'off', enabled: false, neutral: null, samples: [], raw: { x: 0, y: 0 }, events: 0 };
+const stars = Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd() * 0.42, r: 0.6 + rnd() * 1.4, p: rnd() * 6.28 }));
+const clouds = Array.from({ length: 7 }, (_, i) => ({ x: rnd(), y: 0.08 + rnd() * 0.3, s: 0.6 + rnd() * 0.9, v: 0.004 + rnd() * 0.006, d: 0.2 + rnd() * 0.5 }));
+const hillsFar = Array.from({ length: 9 }, (_, i) => ({ x: i / 8, h: 0.05 + rnd() * 0.07, w: 0.16 + rnd() * 0.12 }));
+const hillsNear = Array.from({ length: 7 }, (_, i) => ({ x: i / 6 + rnd() * 0.05, h: 0.03 + rnd() * 0.045, w: 0.2 + rnd() * 0.14 }));
+
+/* ============================================================
+   Audio (WebAudio, aucun fichier)
+   ============================================================ */
+let actx = null, soundOn = true;
+function audioInit() {
+  if (actx) { if (actx.state === 'suspended') actx.resume().catch(() => {}); return; }
+  try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); } catch (e) { actx = null; }
+}
+function tone(freq, dur, type, vol, slideTo, delay) {
+  if (!actx || !soundOn) return;
+  try {
+    const t0 = actx.currentTime + (delay || 0);
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  } catch (e) { /* le son est facultatif */ }
+}
+const sfx = {
+  fire: () => tone(520, 0.12, 'sine', 0.12, 240),
+  splat: () => { tone(180, 0.16, 'triangle', 0.2, 70); tone(900, 0.07, 'sine', 0.06, 300); },
+  castle: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.16, 0, i * 0.09)),
+  win: () => [523, 659, 784, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.3, 'triangle', 0.17, 0, i * 0.14)),
+};
+
+/* ============================================================
+   Mise en page
+   ============================================================ */
+const isTouch = () => (navigator.maxTouchPoints > 0) || ('ontouchstart' in window) || matchMedia('(pointer: coarse)').matches;
+function layout() {
+  W = window.innerWidth; H = window.innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  F = Math.max(H * 0.95, W * 0.42);
+  HORIZON = H * 0.46;
+  const touch = isTouch();
+  document.body.classList.toggle('touch', touch);
+  const portrait = H > W * 1.05 && (touch || W < 600);
+  document.body.classList.toggle('portrait', portrait);
+  $('rotate').setAttribute('aria-hidden', String(!portrait));
+  updatePause();
+}
+function updatePause() {
+  paused = document.body.classList.contains('portrait') || document.hidden;
+}
+window.addEventListener('resize', layout);
+window.addEventListener('orientationchange', () => setTimeout(layout, 60));
+document.addEventListener('visibilitychange', updatePause);
+
+/* ============================================================
+   Projection 3D → écran
+   ============================================================ */
+function px(x, z) { return W / 2 + (x - cam.x) * F / z; }
+function py(y, z) { return HORIZON - (y - cam.y) * F / z; }
+
+/* ============================================================
+   Monde
+   ============================================================ */
+function makeCastle(z) {
+  const id = ++castleSeq;
+  // alterne gauche / droite pour inviter à diriger, sans jamais être hors d'atteinte
+  const side = id % 2 ? 1 : -1;
+  const x = id === 1 ? 3.5 : side * (2.5 + rnd() * 4.5);
+  return { id, x, z, base: 0.3 + rnd() * 1.2, parts: {}, count: 0, done: false, doneT: 0, splats: [], variant: id % 3, missed: false };
+}
+function makeProp(z) {
+  const r = rnd();
+  const type = r < 0.38 ? 'tree' : r < 0.62 ? 'pine' : r < 0.86 ? 'flowers' : 'bush';
+  const side = rnd() < 0.5 ? -1 : 1;
+  const low = type === 'flowers' || type === 'bush';   // les arbres restent sur les côtés pour ne pas cacher les châteaux
+  return { type, x: side * ((low ? 2.5 : 9) + rnd() * 30), z, s: 0.8 + rnd() * 0.7, hue: Math.floor(rnd() * 5) };
+}
+function resetWorld() {
+  castles = []; balls = []; drops = []; confetti = []; floats = []; props = [];
+  painted = 0; shots = 0; hits = 0; castleSeq = 0; paintIx = 0; dist = 0; winTimer = 0;
+  bat.x = 0; bat.y = 4.2; bat.vx = 0; bat.vy = 0; bat.bank = 0;
+  castles.push(makeCastle(70));
+  castles.push(makeCastle(70 + GAP_Z));
+  for (let i = 0; i < 46; i++) props.push(makeProp(10 + i * 3));
+  renderProgress();
+}
+
+/* ============================================================
+   HUD DOM
+   ============================================================ */
+function renderProgress() {
+  const el = $('progress');
+  if (el.children.length !== TARGET) {
+    el.innerHTML = '';
+    for (let i = 0; i < TARGET; i++) {
+      const s = document.createElement('span'); s.className = 'pip';
+      s.innerHTML = '<svg viewBox="0 0 44 44" aria-hidden="true"><path class="c" d="M5 40V14h4v4h4v-4h4v8h10v-8h4v4h4v-4h4v26z"/><path d="M18 40V31a4 4 0 0 1 8 0v9z" fill="rgba(43,27,90,.55)"/></svg>';
+      el.appendChild(s);
+    }
+  }
+  [...el.children].forEach((c, i) => c.classList.toggle('done', i < painted));
+  el.setAttribute('aria-valuenow', String(painted));
+  el.setAttribute('aria-valuetext', painted + (painted > 1 ? ' châteaux peints' : ' château peint') + ' sur ' + TARGET);
+}
+function showHint(text, secs) {
+  const h = $('hint'); h.textContent = text; h.classList.add('show'); hintTimer = secs;
+}
+function setMode(m) {
+  mode = m; document.body.dataset.mode = m;
+}
+
+/* ============================================================
+   Jeu
+   ============================================================ */
+function startGame() {
+  audioInit();
+  resetWorld();
+  setMode('playing');
+  showHint(isTouch() ? 'Vole vers le château et appuie sur le bouton rose !' : 'Vole vers le château et appuie sur Espace !', 6);
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+function fire() {
+  if (mode !== 'playing' || paused) return;
+  const ix = paintIx++ % PAINTS.length;
+  balls.push({ x: bat.x, y: bat.y + 0.25, z: BAT_Z + 0.6, c: ix, life: 0 });
+  shots++; bat.recoil = 1; fireCooldown = FIRE_EVERY;
+  sfx.fire();
+}
+function burst(x, y, z, c, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, s = 2 + Math.random() * 7;
+    drops.push({ x, y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s + 3, c, life: 0.5 + Math.random() * 0.4, r: 0.12 + Math.random() * 0.22 });
+  }
+}
+function celebrate(n) {
+  for (let i = 0; i < n; i++) {
+    confetti.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 60, vy: 90 + Math.random() * 140,
+      r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 8, c: Math.floor(Math.random() * PAINTS.length), s: 6 + Math.random() * 7, life: 5 });
+  }
+}
+function hitCastle(c, ball) {
+  hits++;
+  const lx = clamp(ball.x - c.x, -5, 5), ly = clamp(ball.y - c.base, 0.6, 9.4);
+  // partie non peinte la plus proche de l'impact
+  let best = null, bd = 1e9;
+  for (const p of PARTS) {
+    if (c.parts[p] !== undefined) continue;
+    const d = Math.hypot(PART_POS[p][0] - lx, PART_POS[p][1] - ly);
+    if (d < bd) { bd = d; best = p; }
+  }
+  let sx = lx, sy = ly;
+  if (best) {
+    c.parts[best] = { c: ball.c, t: 0 };
+    c.count++;
+    sx = lerp(PART_POS[best][0], lx, 0.35); sy = Math.min(lerp(PART_POS[best][1], ly, 0.35), 7.4);
+  }
+  if (c.splats.length < 14) {
+    const lobes = Array.from({ length: 9 }, () => 0.7 + Math.random() * 0.6);
+    c.splats.push({ x: sx, y: sy, c: ball.c, r: 0.75 + Math.random() * 0.35, lobes, t: 0, rot: Math.random() * 6.28 });
+  }
+  burst(c.x + sx, c.base + sy, c.z - 0.2, ball.c, 12);
+  sfx.splat();
+  if (!c.done && c.count >= PARTS.length) {
+    c.done = true; c.doneT = 0; painted++;
+    renderProgress(); sfx.castle(); celebrate(40);
+    const words = ['Super !', 'Magnifique !', 'Youpi !', 'Trop beau !', 'Bravo !'];
+    floats.push({ text: words[(painted - 1) % words.length], x: c.x, y: c.base + 11, z: c.z, t: 0 });
+    for (let i = 0; i < 5; i++) burst(c.x + (Math.random() - 0.5) * 8, c.base + 3 + Math.random() * 6, c.z - 0.3, i, 8);
+    if (painted >= TARGET) winTimer = 1.6;
+  }
+}
+function win() {
+  setMode('won'); sfx.win(); celebrate(140);
+  $('hint').classList.remove('show');
+  setTimeout(() => { if (mode === 'won') $('btn-restart').focus({ preventScroll: true }); }, 300);
+}
+
+function readInput(dt) {
+  let kx = 0, ky = 0;
+  if (keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyQ')) kx -= 1;
+  if (keys.has('ArrowRight') || keys.has('KeyD')) kx += 1;
+  if (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('KeyZ')) ky += 1;
+  if (keys.has('ArrowDown') || keys.has('KeyS')) ky -= 1;
+  input.kx = kx; input.ky = ky;
+  let x = 0, y = 0, src = 'none';
+  if (stick.id !== null) { x = input.sx; y = input.sy; src = 'stick'; }
+  else if (kx || ky) { const n = Math.hypot(kx, ky) || 1; x = kx / n; y = ky / n; src = 'keys'; }
+  else if (tilt.enabled && tilt.status === 'active') { x = input.tx; y = input.ty; src = 'tilt'; }
+  input.x = x; input.y = y; input.source = src;
+}
+
+function update(dt) {
+  time += dt;
+  readInput(dt);
+  const playing = mode === 'playing';
+  // --- chauve-souris ---
+  let ix = input.x, iy = input.y;
+  if (mode === 'menu') { ix = Math.sin(time * 0.5) * 0.35; iy = Math.sin(time * 0.8) * 0.25; }
+  if (mode === 'won') { ix = Math.sin(time * 1.1) * 0.5; iy = Math.cos(time * 1.7) * 0.5; }
+  const k = 1 - Math.exp(-dt * 7);
+  bat.vx = lerp(bat.vx, ix * 12, k); bat.vy = lerp(bat.vy, iy * 8.5, k);
+  bat.x = clamp(bat.x + bat.vx * dt, -X_LIM, X_LIM);
+  bat.y = clamp(bat.y + bat.vy * dt, Y_MIN, Y_MAX);
+  if (Math.abs(bat.x) >= X_LIM) bat.vx = 0;
+  bat.bank = lerp(bat.bank, clamp(bat.vx / 12, -1, 1), 1 - Math.exp(-dt * 6));
+  bat.recoil = Math.max(0, bat.recoil - dt * 5);
+  cam.x = lerp(cam.x, bat.x * 0.72, 1 - Math.exp(-dt * 6));
+  cam.y = lerp(cam.y, bat.y * 0.8 + 3.5, 1 - Math.exp(-dt * 6));
+
+  // --- vitesse : on ralentit près d'un château pas fini (plus de temps pour viser) ---
+  let target = CRUISE;
+  for (const c of castles) if (!c.done && c.z > BAT_Z + 4 && c.z < 34) target = SLOW;
+  if (mode === 'won') target = 9;
+  speed = lerp(speed, target, 1 - Math.exp(-dt * 3));
+  const adv = speed * dt; dist += adv;
+
+  // --- tir ---
+  fireCooldown -= dt;
+  if (playing && (input.fireKey || input.firePtr > 0) && fireCooldown <= 0) fire();
+
+  // --- châteaux ---
+  for (const c of castles) {
+    c.z -= adv;
+    if (c.done) c.doneT += dt;
+    for (const p in c.parts) c.parts[p].t = Math.min(1, c.parts[p].t + dt * 2.5);
+    for (const s of c.splats) s.t = Math.min(1, s.t + dt * 6);
+  }
+  if (mode !== 'won') {
+    const before = castles.length;
+    castles = castles.filter(c => c.z > BAT_Z + 2);
+    while (castles.length < 2 || castles.length < before) {
+      const far = castles.reduce((m, c) => Math.max(m, c.z), 0);
+      castles.push(makeCastle(Math.max(SPAWN_Z, far + GAP_Z)));
+    }
+  } else {
+    castles = castles.filter(c => c.z > BAT_Z + 2);
+  }
+  // --- décor ---
+  for (const p of props) { p.z -= adv; if (p.z < 3) Object.assign(p, makeProp(p.z + 138)); }
+
+  // --- boules de peinture ---
+  for (const b of balls) {
+    const z0 = b.z; b.z += BALL_SPEED * dt; b.life += dt;
+    if (playing || mode === 'won') {
+      for (const c of castles) {
+        if (c.z >= z0 - 1 && c.z <= b.z + 1 && Math.abs(b.x - c.x) < HIT_HALF && b.y > c.base - 1.5 && b.y < c.base + 11) {
+          b.dead = true; b.z = c.z; hitCastle(c, b); break;
+        }
+      }
+    }
+    if (!b.dead && b.z > BALL_RANGE) { b.dead = true; burst(b.x, b.y, BALL_RANGE, b.c, 4); }
+  }
+  balls = balls.filter(b => !b.dead);
+  for (const d of drops) { d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy -= 16 * dt; d.z -= adv; }
+  drops = drops.filter(d => d.life > 0 && d.z > 1);
+  for (const f of confetti) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; f.vx += Math.sin(time * 3 + f.s) * 20 * dt; }
+  confetti = confetti.filter(f => f.life > 0 && f.y < H + 30);
+  for (const f of floats) { f.t += dt; f.z -= adv; }
+  floats = floats.filter(f => f.t < 1.8 && f.z > 3);
+
+  if (mode === 'won' && Math.random() < dt * 14) celebrate(1);
+  if (winTimer > 0 && playing) { winTimer -= dt; if (winTimer <= 0) win(); }
+  if (hintTimer > 0) { hintTimer -= dt; if (hintTimer <= 0) $('hint').classList.remove('show'); }
+  // petit rappel si l'enfant ne tire pas
+  if (playing && shots === 0 && time > 0 && hintTimer <= 0 && Math.floor(time) % 9 === 8 && !$('hint').classList.contains('show')) {
+    showHint(isTouch() ? 'Appuie sur le gros bouton rose !' : 'Appuie sur Espace pour peindre !', 3.5);
+  }
+}
+
+/* ============================================================
+   Dessin
+   ============================================================ */
+function drawSky() {
+  const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
+  g.addColorStop(0, '#2f2378'); g.addColorStop(0.38, '#7a3fa6'); g.addColorStop(0.7, '#e2639a'); g.addColorStop(0.9, '#ffa56b'); g.addColorStop(1, '#ffdf9a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, HORIZON + 2);
+  // étoiles
+  for (const s of stars) {
+    const a = 0.45 + 0.55 * Math.sin(time * 1.6 + s.p);
+    ctx.globalAlpha = a * (1 - s.y / 0.46);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(((s.x * W - cam.x * 2) % W + W) % W, s.y * H, s.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // lune
+  const mx = W * 0.8 - cam.x * 3, my = H * 0.15, mr = Math.min(W, H) * 0.085;
+  const mg = ctx.createRadialGradient(mx, my, mr * 0.5, mx, my, mr * 3);
+  mg.addColorStop(0, 'rgba(255,244,200,.45)'); mg.addColorStop(1, 'rgba(255,244,200,0)');
+  ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 3, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#fff6d0'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(240,214,150,.55)';
+  ctx.beginPath(); ctx.arc(mx - mr * 0.3, my - mr * 0.2, mr * 0.2, 0, 6.283); ctx.arc(mx + mr * 0.35, my + mr * 0.3, mr * 0.14, 0, 6.283); ctx.arc(mx + mr * 0.1, my - mr * 0.5, mr * 0.1, 0, 6.283); ctx.fill();
+  // arc-en-ciel de victoire
+  if (mode === 'won' || painted > 0) {
+    const a = mode === 'won' ? 0.85 : 0.12 * painted;
+    const R = W * 0.36, cx = W * 0.5 - cam.x * 4, cy = HORIZON + R * 0.12;
+    ctx.globalAlpha = a; ctx.lineWidth = R * 0.035;
+    ['#ff5d8f', '#ff7a3d', '#ffc93c', '#3ecf8e', '#3fa9f5', '#a66bff'].forEach((col, i) => {
+      ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(cx, cy, R - i * R * 0.035, Math.PI, 0); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+  }
+  // nuages
+  for (const c of clouds) {
+    const x = (((c.x + time * c.v) * (W + 300) - cam.x * 8 * c.d) % (W + 300) + (W + 300)) % (W + 300) - 150;
+    const y = c.y * H, s = c.s * Math.min(W, H) * 0.09;
+    ctx.fillStyle = 'rgba(255,214,228,.82)';
+    ctx.beginPath();
+    ctx.arc(x, y, s * 0.6, 0, 6.283); ctx.arc(x + s * 0.7, y - s * 0.25, s * 0.75, 0, 6.283);
+    ctx.arc(x + s * 1.5, y, s * 0.6, 0, 6.283); ctx.arc(x + s * 0.75, y + s * 0.2, s * 0.7, 0, 6.283);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.beginPath(); ctx.arc(x + s * 0.6, y - s * 0.4, s * 0.45, 0, 6.283); ctx.fill();
+  }
+}
+function drawHills(list, color, par, amp) {
+  ctx.fillStyle = color;
+  const span = W * 1.6;
+  for (const h of list) {
+    const x = ((h.x * span - cam.x * par - dist * par * 0.02) % span + span) % span - W * 0.3;
+    const w = h.w * W * amp, hh = h.h * H * amp;
+    ctx.beginPath(); ctx.moveTo(x - w, HORIZON + 2);
+    ctx.quadraticCurveTo(x, HORIZON - hh * 2, x + w, HORIZON + 2); ctx.fill();
+  }
+}
+function drawGround() {
+  const g = ctx.createLinearGradient(0, HORIZON, 0, H);
+  g.addColorStop(0, '#8fd9a0'); g.addColorStop(0.25, '#5cc48a'); g.addColorStop(1, '#2f9e78');
+  ctx.fillStyle = g; ctx.fillRect(0, HORIZON, W, H - HORIZON);
+  // bandes qui défilent (sensation de vitesse)
+  const band = 9, off = dist % (band * 2);
+  ctx.fillStyle = 'rgba(255,255,255,.085)';
+  for (let i = 0; i < 16; i++) {
+    const z1 = i * band * 2 - off + 3, z2 = z1 + band;
+    if (z2 < 2.2) continue;
+    const y1 = py(0, Math.max(z1, 2.2)), y2 = py(0, z2);
+    ctx.fillRect(0, y2, W, Math.min(H, y1) - y2);
+  }
+  // chemin doré sinueux au centre
+  ctx.fillStyle = 'rgba(255,226,154,.55)';
+  ctx.beginPath();
+  const zs = [];
+  for (let z = 3; z < 150; z *= 1.18) zs.push(z);
+  zs.forEach((z, i) => { const x = px(Math.sin((z + dist) * 0.045) * 3 - 1.6, z), y = py(0, z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  for (let i = zs.length - 1; i >= 0; i--) { const z = zs[i]; ctx.lineTo(px(Math.sin((z + dist) * 0.045) * 3 + 1.6, z), py(0, z)); }
+  ctx.fill();
+  // brume à l'horizon
+  const hz = ctx.createLinearGradient(0, HORIZON, 0, HORIZON + H * 0.12);
+  hz.addColorStop(0, 'rgba(255,223,154,.75)'); hz.addColorStop(1, 'rgba(255,223,154,0)');
+  ctx.fillStyle = hz; ctx.fillRect(0, HORIZON, W, H * 0.12);
+}
+function fog(z) { return clamp((z - 45) / 90, 0, 0.6); }
+
+function drawProp(p) {
+  const s = F / p.z * p.s, x = px(p.x, p.z), y = py(0, p.z);
+  if (x < -s * 4 || x > W + s * 4) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.globalAlpha = clamp((p.z - 3) / 5, 0, 1) * clamp((135 - p.z) / 20, 0, 1);
+  ctx.fillStyle = 'rgba(30,70,70,.22)'; ctx.beginPath(); ctx.ellipse(0, 0, 1.3, 0.28, 0, 0, 6.283); ctx.fill();
+  if (p.type === 'tree') {
+    ctx.fillStyle = '#8a5a3c'; ctx.fillRect(-0.22, -1.6, 0.44, 1.6);
+    ctx.fillStyle = ['#3fb37a', '#2fa58a', '#57c46a', '#3aa69a', '#49b85f'][p.hue];
+    ctx.beginPath(); ctx.arc(0, -2.6, 1.35, 0, 6.283); ctx.arc(-0.9, -1.9, 0.9, 0, 6.283); ctx.arc(0.9, -1.9, 0.9, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(-0.4, -3, 0.6, 0, 6.283); ctx.fill();
+  } else if (p.type === 'pine') {
+    ctx.fillStyle = '#7a4d34'; ctx.fillRect(-0.18, -0.8, 0.36, 0.8);
+    ctx.fillStyle = ['#2c8f7c', '#2a8a6a', '#33997a', '#278574', '#2f937f'][p.hue];
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-1.25 + i * 0.25, -0.6 - i * 1.05); ctx.lineTo(1.25 - i * 0.25, -0.6 - i * 1.05); ctx.lineTo(0, -2.4 - i * 1.05); ctx.fill(); }
+  } else if (p.type === 'bush') {
+    ctx.fillStyle = '#39a877';
+    ctx.beginPath(); ctx.arc(-0.6, -0.4, 0.6, 0, 6.283); ctx.arc(0.1, -0.65, 0.75, 0, 6.283); ctx.arc(0.8, -0.4, 0.55, 0, 6.283); ctx.fill();
+  } else {
+    const cols = ['#ff9dbb', '#ffe17a', '#fff', '#c9a6ff', '#ffb38a'];
+    for (let i = 0; i < 5; i++) {
+      const fx = (i - 2) * 0.5, fy = -0.35 - ((i * 7) % 3) * 0.14;
+      ctx.strokeStyle = '#2c8f5c'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(fx, 0); ctx.lineTo(fx, fy); ctx.stroke();
+      ctx.fillStyle = cols[(i + p.hue) % 5]; ctx.beginPath(); ctx.arc(fx, fy, 0.17, 0, 6.283); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/* --- Château (unités locales : largeur 10, hauteur ~10, y vers le haut) --- */
+function partFill(c, name, stone) {
+  const p = c.parts[name];
+  return p ? { col: PAINTS[p.c], dark: PAINTS_DARK[p.c], t: p.t } : { col: stone, dark: '#77728f', t: 0 };
+}
+function crenel(x0, x1, y, n, hgt) {
+  const w = (x1 - x0) / (n * 2 - 1);
+  for (let i = 0; i < n; i++) ctx.rect(x0 + i * 2 * w, -y - hgt, w, hgt + 0.02);
+}
+function stonePart(c, name, draw) {
+  // pierre grise, puis couche de peinture qui s'étale
+  const p = c.parts[name];
+  ctx.fillStyle = name === 'keep' ? '#b9b5cb' : '#c9c6d6'; ctx.strokeStyle = '#6f6a8a';
+  ctx.beginPath(); draw(); ctx.fill(); ctx.stroke();
+  if (p) {
+    ctx.save(); ctx.beginPath(); draw(); ctx.clip();
+    const [cx, cy] = PART_POS[name];
+    ctx.fillStyle = PAINTS[p.c];
+    ctx.beginPath(); ctx.arc(cx, -Math.min(cy, 7), 0.3 + p.t * 9, 0, 6.283); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = PAINTS_DARK[p.c]; ctx.beginPath(); draw(); ctx.globalAlpha *= p.t; ctx.stroke(); ctx.globalAlpha /= p.t || 1;
+  }
+}
+function drawCastle(c) {
+  const s = F / c.z, x = px(c.x, c.z), y = py(0, c.z);
+  if (x < -s * 12 || x > W + s * 12) return;
+  const alpha = clamp((c.z - BAT_Z - 2) / 9, 0, 1);   // s'efface avant d'arriver sur la chauve-souris
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = alpha;
+  ctx.lineJoin = 'round'; ctx.lineWidth = 0.14;
+  // butte
+  ctx.fillStyle = '#4fb47d';
+  ctx.beginPath(); ctx.moveTo(-9, 0.1); ctx.quadraticCurveTo(-5, -c.base * 2.1, 0, -c.base * 1.05); ctx.quadraticCurveTo(5, -c.base * 2.1, 9, 0.1); ctx.fill();
+  ctx.fillStyle = '#5cc48a';
+  ctx.beginPath(); ctx.ellipse(0, -c.base, 6.6, 0.55, 0, 0, 6.283); ctx.fill();
+  ctx.translate(0, -c.base);
+  // halo quand terminé
+  if (c.done) {
+    const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+    const hg = ctx.createRadialGradient(0, -5, 1, 0, -5, 11);
+    hg.addColorStop(0, `rgba(255,240,170,${0.5 + pulse * 0.2})`); hg.addColorStop(1, 'rgba(255,240,170,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, -5, 11, 0, 6.283); ctx.fill();
+  }
+  const bounce = c.done ? 1 + Math.sin(Math.min(c.doneT * 9, Math.PI)) * 0.12 : 1;
+  ctx.scale(bounce, bounce);
+  // donjon (derrière)
+  stonePart(c, 'keep', () => { ctx.rect(-1.7, -7.4, 3.4, 4.4); crenel(-1.9, 1.9, 7.4, 3, 0.6); });
+  // tours
+  stonePart(c, 'left', () => { ctx.rect(-5, -6.4, 2.2, 6.4); crenel(-5.2, -2.6, 6.4, 3, 0.55); });
+  stonePart(c, 'right', () => { ctx.rect(2.8, -6.4, 2.2, 6.4); crenel(2.6, 5.2, 6.4, 3, 0.55); });
+  // muraille
+  stonePart(c, 'wall', () => { ctx.rect(-3, -3.9, 6, 3.9); crenel(-3, 3, 3.9, 5, 0.55); });
+  // toits
+  const rp = c.parts.roofs;
+  const roofCol = rp ? PAINTS[rp.c] : '#8f8aa8', roofDark = rp ? PAINTS_DARK[rp.c] : '#5e5978';
+  ctx.fillStyle = roofCol; ctx.strokeStyle = roofDark;
+  const roof = (cx, by, w, h) => { ctx.beginPath(); ctx.moveTo(cx - w, -by); ctx.lineTo(cx, -by - h); ctx.lineTo(cx + w, -by); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+  roof(-3.9, 6.95, 1.55, 2.3); roof(3.9, 6.95, 1.55, 2.3); roof(0, 8, 2.1, 2.6);
+  // porte et fenêtres
+  ctx.fillStyle = '#4a3560'; ctx.strokeStyle = '#3a2850';
+  ctx.beginPath(); ctx.moveTo(-0.95, 0); ctx.lineTo(-0.95, -1.6); ctx.arc(0, -1.6, 0.95, Math.PI, 0); ctx.lineTo(0.95, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c.done ? '#fff3a8' : '#ffd97a';
+  const win = (wx, wy) => { ctx.beginPath(); ctx.moveTo(wx - 0.32, -wy); ctx.lineTo(wx - 0.32, -wy - 0.6); ctx.arc(wx, -wy - 0.6, 0.32, Math.PI, 0); ctx.lineTo(wx + 0.32, -wy); ctx.closePath(); ctx.fill(); };
+  win(-3.9, 4); win(3.9, 4); win(0, 5.4); win(-3.9, 1.8); win(3.9, 1.8);
+  // éclaboussures
+  for (const sp of c.splats) {
+    const r = sp.r * (0.3 + 0.7 * sp.t);
+    ctx.fillStyle = PAINTS_DARK[sp.c]; ctx.globalAlpha = alpha * 0.9;
+    ctx.beginPath();
+    const n = sp.lobes.length;
+    for (let i = 0; i <= n; i++) {
+      const a0 = sp.rot + (i / n) * 6.283, a1 = sp.rot + ((i + 0.5) / n) * 6.283;
+      const r0 = r * sp.lobes[i % n], r1 = r * 0.55;
+      const X = sp.x + Math.cos(a0) * r0, Y = -sp.y + Math.sin(a0) * r0;
+      i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+      ctx.quadraticCurveTo(sp.x + Math.cos(a0 + 0.15) * r0 * 1.05, -sp.y + Math.sin(a0 + 0.15) * r0 * 1.05, sp.x + Math.cos(a1) * r1, -sp.y + Math.sin(a1) * r1);
+    }
+    ctx.fill();
+    ctx.fillStyle = PAINTS[sp.c];
+    ctx.beginPath(); ctx.arc(sp.x, -sp.y, r * 0.62, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.beginPath(); ctx.arc(sp.x - r * 0.2, -sp.y - r * 0.22, r * 0.16, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = alpha;
+  }
+  // drapeaux (se lèvent quand le château est fini)
+  const fl = c.done ? clamp(c.doneT * 2.5, 0, 1) : 0;
+  if (fl > 0) {
+    const flag = (fx, fy, col) => {
+      ctx.strokeStyle = '#5a4a3a'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.moveTo(fx, -fy); ctx.lineTo(fx, -fy - 1.7 * fl); ctx.stroke();
+      const wv = Math.sin(time * 8 + fx) * 0.18;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(fx, -fy - 1.7 * fl); ctx.quadraticCurveTo(fx + 0.7, -fy - 1.75 * fl + wv, fx + 1.4, -fy - 1.35 * fl + wv); ctx.lineTo(fx, -fy - 1.0 * fl); ctx.fill();
+    };
+    flag(-3.9, 9.2, '#ffc93c'); flag(3.9, 9.2, '#ff5d8f'); flag(0, 10.5, '#fff');
+    // étincelles
+    for (let i = 0; i < 6; i++) {
+      const a = time * 1.4 + i * 1.047, rr = 6.6 + Math.sin(time * 3 + i) * 0.6;
+      star(Math.cos(a) * rr, -5 + Math.sin(a) * rr * 0.75, 0.3 + 0.14 * Math.sin(time * 6 + i), '#fff6c0');
+    }
+  }
+  // voile de distance
+  ctx.restore();
+  // jauge de peinture au-dessus du château actif
+  if (!c.done && c.z < 80 && c.z > BAT_Z + 2 && mode === 'playing') {
+    const gw = Math.max(34, s * 5.2), gh = Math.max(7, gw * 0.16), gx = x - gw / 2, gy = y - s * (c.base + 12.2) - gh;
+    ctx.globalAlpha = alpha * clamp((c.z - 20) / 6, 0, 1);
+    ctx.fillStyle = 'rgba(43,27,90,.55)'; roundRect(gx - 3, gy - 3, gw + 6, gh + 6, gh); ctx.fill();
+    for (let i = 0; i < PARTS.length; i++) {
+      const p = c.parts[PARTS[i]];
+      ctx.fillStyle = 'rgba(255,255,255,.3)';
+      const order = Object.values(c.parts)[i];
+      if (order) ctx.fillStyle = PAINTS[order.c];
+      const sw = (gw - (PARTS.length - 1) * 2) / PARTS.length;
+      roundRect(gx + i * (sw + 2), gy, sw, gh, gh / 2.2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+function roundRect(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function star(x, y, r, col) {
+  ctx.fillStyle = col; ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * 0.7854, rr = i % 2 ? r * 0.35 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill();
+}
+
+function drawBall(b) {
+  const s = F / b.z, x = px(b.x, b.z), y = py(b.y, b.z), r = Math.max(2.2, 0.42 * s);
+  ctx.fillStyle = PAINTS[b.c]; ctx.globalAlpha = 0.35;
+  for (let i = 1; i <= 3; i++) {
+    const zz = Math.max(BAT_Z, b.z - i * 2.2), ss = F / zz;
+    ctx.beginPath(); ctx.arc(px(b.x, zz), py(b.y, zz), Math.max(1.5, 0.3 * ss * (1 - i * 0.2)), 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = PAINTS_DARK[b.c]; ctx.lineWidth = Math.max(1, r * 0.18); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.3, 0, 6.283); ctx.fill();
+}
+function drawDrop(d) {
+  const s = F / d.z;
+  ctx.globalAlpha = clamp(d.life * 3, 0, 1); ctx.fillStyle = PAINTS[d.c];
+  ctx.beginPath(); ctx.arc(px(d.x, d.z), py(d.y, d.z), Math.max(1.5, d.r * s), 0, 6.283); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+/* --- Chauve-souris vue de dos, avec son petit cavalier casqué --- */
+function drawBat() {
+  const s = F / BAT_Z;                    // px par unité
+  const x = px(bat.x, BAT_Z), y = py(bat.y, BAT_Z) + Math.sin(time * 3.2) * s * 0.06;
+  // ombre au sol
+  const gy = py(0, BAT_Z + 0.5);
+  if (gy < H + 40) {
+    ctx.fillStyle = 'rgba(20,50,60,.22)';
+    ctx.beginPath(); ctx.ellipse(x, Math.min(gy, H - 4), s * 1.2, s * 0.16, 0, 0, 6.283); ctx.fill();
+  }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(bat.bank * 0.32); ctx.scale(s, s);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 0.07; ctx.strokeStyle = '#2b1b5a';
+  const flap = Math.sin(time * 9);        // -1..1
+  const tipY = -0.25 - flap * 0.62, midY = -0.5 - flap * 0.3;
+  for (const sd of [-1, 1]) {
+    ctx.save(); ctx.scale(sd, 1);
+    // membrane
+    const wg = ctx.createLinearGradient(0, -0.6, 2.2, 0.4);
+    wg.addColorStop(0, '#8a5be0'); wg.addColorStop(1, '#6a3fc6');
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.moveTo(0.25, -0.25);
+    ctx.quadraticCurveTo(1.0, midY - 0.55, 2.25, tipY);
+    ctx.quadraticCurveTo(2.0, tipY + 0.35, 1.78, tipY + 0.72);
+    ctx.quadraticCurveTo(1.5, tipY + 0.42, 1.28, midY + 0.95);
+    ctx.quadraticCurveTo(1.0, midY + 0.62, 0.78, 0.5);
+    ctx.quadraticCurveTo(0.5, 0.3, 0.25, 0.42);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // doigts
+    ctx.strokeStyle = 'rgba(43,27,90,.5)'; ctx.lineWidth = 0.045;
+    ctx.beginPath(); ctx.moveTo(0.3, -0.2); ctx.quadraticCurveTo(1.1, midY - 0.2, 1.78, tipY + 0.72);
+    ctx.moveTo(0.3, -0.2); ctx.quadraticCurveTo(0.9, midY + 0.1, 1.28, midY + 0.95); ctx.stroke();
+    ctx.restore(); ctx.strokeStyle = '#2b1b5a'; ctx.lineWidth = 0.07;
+  }
+  // petits pieds
+  ctx.fillStyle = '#6a3fc6';
+  ctx.beginPath(); ctx.ellipse(-0.22, 0.62, 0.11, 0.16, 0.2, 0, 6.283); ctx.ellipse(0.22, 0.62, 0.11, 0.16, -0.2, 0, 6.283); ctx.fill(); ctx.stroke();
+  // oreilles
+  for (const sd of [-1, 1]) {
+    ctx.fillStyle = '#9a6bf0';
+    ctx.beginPath(); ctx.moveTo(sd * 0.14, -0.86); ctx.quadraticCurveTo(sd * 0.3, -1.35, sd * 0.56, -1.5); ctx.quadraticCurveTo(sd * 0.62, -1.1, sd * 0.46, -0.72); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff9dbb';
+    ctx.beginPath(); ctx.moveTo(sd * 0.26, -0.9); ctx.quadraticCurveTo(sd * 0.36, -1.2, sd * 0.5, -1.33); ctx.quadraticCurveTo(sd * 0.52, -1.08, sd * 0.42, -0.84); ctx.closePath(); ctx.fill();
+  }
+  // tête (plus loin) puis corps duveteux
+  ctx.fillStyle = '#9a6bf0';
+  ctx.beginPath(); ctx.arc(0, -0.66, 0.46, 0, 6.283); ctx.fill(); ctx.stroke();
+  const bg = ctx.createRadialGradient(-0.15, -0.2, 0.05, 0, 0.05, 0.75);
+  bg.addColorStop(0, '#b089ff'); bg.addColorStop(1, '#8556e0');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.ellipse(0, 0.05, 0.56, 0.64, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+  // selle
+  ctx.fillStyle = '#ffc93c';
+  ctx.beginPath(); ctx.ellipse(0, 0.2, 0.4, 0.2, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+  // cavalier : salopette, bras, casque
+  const rc = bat.recoil * 0.05;
+  ctx.fillStyle = '#3fa9f5';
+  ctx.beginPath(); ctx.moveTo(-0.24, 0.22 + rc); ctx.quadraticCurveTo(-0.27, -0.28 + rc, 0, -0.3 + rc); ctx.quadraticCurveTo(0.27, -0.28 + rc, 0.24, 0.22 + rc); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#2b1b5a'; ctx.lineWidth = 0.17; ctx.beginPath(); ctx.moveTo(-0.22, -0.12 + rc); ctx.lineTo(-0.4, -0.38); ctx.moveTo(0.22, -0.12 + rc); ctx.lineTo(0.4, -0.38); ctx.stroke();
+  ctx.strokeStyle = '#ffd9b8'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(-0.22, -0.12 + rc); ctx.lineTo(-0.4, -0.38); ctx.moveTo(0.22, -0.12 + rc); ctx.lineTo(0.4, -0.38); ctx.stroke();
+  ctx.strokeStyle = '#2b1b5a'; ctx.lineWidth = 0.07;
+  ctx.fillStyle = '#ff5d8f';
+  ctx.beginPath(); ctx.arc(0, -0.5 + rc, 0.27, 0, 6.283); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -0.5 + rc, 0.06, 0.26, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(-0.11, -0.6 + rc, 0.06, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+
+/* --- Viseur : montre où la peinture arrivera, s'illumine quand on est bien en face --- */
+function drawReticle() {
+  if (mode !== 'playing') return;
+  let tgt = null;
+  for (const c of castles) if (!c.done && c.z > BAT_Z + 3 && (!tgt || c.z < tgt.z)) tgt = c;
+  if (!tgt || tgt.z > BALL_RANGE + 12) return;
+  const z = tgt.z, x = px(bat.x, z), y = py(clamp(bat.y + 0.25, tgt.base + 0.6, tgt.base + 9.4), z);
+  const aligned = Math.abs(bat.x - tgt.x) < HIT_HALF - 0.6 && tgt.z <= BALL_RANGE;
+  const r = clamp(F / z * 1.3, 11, 34) * (aligned ? 1 + Math.sin(time * 10) * 0.08 : 1);
+  ctx.save();
+  ctx.lineWidth = aligned ? 4 : 3; ctx.setLineDash(aligned ? [] : [6, 6]);
+  ctx.strokeStyle = 'rgba(43,27,90,.5)'; ctx.beginPath(); ctx.arc(x, y + 1.5, r, 0, 6.283); ctx.stroke();
+  ctx.strokeStyle = aligned ? '#fff36b' : 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke();
+  ctx.setLineDash([]);
+  if (aligned) star(x, y, r * 0.42, '#fff36b');
+  else {
+    // flèche douce vers le château
+    const dir = Math.sign(tgt.x - bat.x), ax = x + dir * (r + 12 + Math.sin(time * 6) * 4);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(43,27,90,.6)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(ax + dir * 14, y); ctx.lineTo(ax, y - 11); ctx.lineTo(ax, y + 11); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawOverlays() {
+  for (const f of floats) {
+    const x = px(f.x, f.z), y = py(f.y, f.z) - f.t * 30;
+    const sc = Math.min(1, f.t * 5), size = clamp(H * 0.09, 26, 54) * sc;
+    ctx.globalAlpha = clamp(1.8 - f.t, 0, 1) * 1;
+    ctx.font = `800 ${size}px "Baloo 2","Chalkboard SE","Comic Sans MS","Trebuchet MS",sans-serif`;
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.lineWidth = size * 0.2; ctx.strokeStyle = '#2b1b5a'; ctx.strokeText(f.text, clamp(x, 90, W - 90), Math.max(y, size + 50));
+    ctx.fillStyle = '#ffe17a'; ctx.fillText(f.text, clamp(x, 90, W - 90), Math.max(y, size + 50));
+    ctx.globalAlpha = 1;
+  }
+  for (const f of confetti) {
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.r); ctx.globalAlpha = clamp(f.life, 0, 1);
+    ctx.fillStyle = PAINTS[f.c]; ctx.fillRect(-f.s / 2, -f.s / 4, f.s, f.s / 2); ctx.restore();
+  }
+}
+
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawSky();
+  drawHills(hillsFar, '#8c5aa8', 5, 1.1);
+  drawHills(hillsNear, '#5f8fb0', 9, 1);
+  drawGround();
+  // tri du plus loin au plus proche
+  const list = [];
+  for (const p of props) list.push([p.z, 0, p]);
+  for (const c of castles) list.push([c.z, 1, c]);
+  for (const b of balls) list.push([b.z - 0.5, 2, b]);
+  for (const d of drops) list.push([d.z, 3, d]);
+  list.sort((a, b) => b[0] - a[0]);
+  let batDrawn = false;
+  for (const [z, kind, o] of list) {
+    if (!batDrawn && z < BAT_Z) { if (mode !== 'menu') drawBat(); batDrawn = true; }
+    if (kind === 0) drawProp(o); else if (kind === 1) drawCastle(o); else if (kind === 2) drawBall(o); else drawDrop(o);
+  }
+  if (!batDrawn && mode !== 'menu') drawBat();
+  drawReticle();
+  drawOverlays();
+}
+
+/* ============================================================
+   Boucle
+   ============================================================ */
+function frame(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+  if (!paused) update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   Entrées : clavier
+   ============================================================ */
+const GAME_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyQ', 'KeyZ', 'Space']);
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Enter' || e.code === 'Space') {
+    if (mode === 'menu' && document.activeElement !== $('btn-tilt')) { e.preventDefault(); startGame(); return; }
+    if (mode === 'won' && e.code === 'Enter') { e.preventDefault(); startGame(); return; }
+  }
+  if (!GAME_KEYS.has(e.code)) return;
+  if (mode === 'playing') e.preventDefault();
+  if (e.code === 'Space') { if (mode === 'playing') input.fireKey = true; }
+  else keys.add(e.code);
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') input.fireKey = false; else keys.delete(e.code);
+});
+window.addEventListener('blur', () => { keys.clear(); input.fireKey = false; input.firePtr = 0; stickEnd(); $('btn-paint').classList.remove('down'); });
+
+/* ============================================================
+   Entrées : tactile / souris (moitié gauche = manette, moitié droite = peinture)
+   ============================================================ */
+const stick = { id: null, ox: 0, oy: 0, R: 56 };
+const firePointers = new Set();
+function stickMove(cx, cy) {
+  let dx = cx - stick.ox, dy = cy - stick.oy; const d = Math.hypot(dx, dy);
+  if (d > stick.R) { dx *= stick.R / d; dy *= stick.R / d; }
+  const dead = 0.12, n = Math.min(1, d / stick.R), m = n < dead ? 0 : (n - dead) / (1 - dead);
+  const ang = Math.atan2(dy, dx);
+  input.sx = Math.cos(ang) * m; input.sy = -Math.sin(ang) * m;
+  $('knob').style.transform = `translate(${dx}px, ${dy}px)`;
+}
+function stickEnd() { stick.id = null; input.sx = 0; input.sy = 0; $('knob').style.transform = ''; }
+function stickCenter() { const r = $('stick').getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; }
+canvas.addEventListener('pointerdown', (e) => {
+  if (mode !== 'playing') return;
+  e.preventDefault(); audioInit();
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* sans importance */ }
+  if (e.clientX < W * 0.5 && stick.id === null) {
+    stick.id = e.pointerId;
+    // si on touche près de la manette dessinée, elle sert d'origine ; sinon manette flottante sous le doigt
+    const c = stickCenter();
+    if (c && Math.hypot(e.clientX - c[0], e.clientY - c[1]) < 110) { stick.ox = c[0]; stick.oy = c[1]; }
+    else { stick.ox = e.clientX; stick.oy = e.clientY; }
+    stickMove(e.clientX, e.clientY);
+  } else {
+    firePointers.add(e.pointerId); input.firePtr = firePointers.size;
+    if (fireCooldown <= 0) fire();
+  }
+});
+canvas.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) { e.preventDefault(); stickMove(e.clientX, e.clientY); } });
+function ptrEnd(e) {
+  if (e.pointerId === stick.id) stickEnd();
+  if (firePointers.delete(e.pointerId)) input.firePtr = firePointers.size;
+}
+canvas.addEventListener('pointerup', ptrEnd);
+canvas.addEventListener('pointercancel', ptrEnd);
+const paintBtn = $('btn-paint');
+paintBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); audioInit();
+  try { paintBtn.setPointerCapture(e.pointerId); } catch (err) { /* sans importance */ }
+  firePointers.add(e.pointerId); input.firePtr = firePointers.size; paintBtn.classList.add('down');
+  if (fireCooldown <= 0) fire();
+});
+const paintEnd = (e) => { if (firePointers.delete(e.pointerId)) input.firePtr = firePointers.size; if (!firePointers.size) paintBtn.classList.remove('down'); };
+paintBtn.addEventListener('pointerup', paintEnd);
+paintBtn.addEventListener('pointercancel', paintEnd);
+paintBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+// iOS : pas de zoom ni de défilement pendant le jeu
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('touchmove', (e) => { if (mode === 'playing') e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', (e) => { if (mode === 'playing') e.preventDefault(); });
+
+/* ============================================================
+   Entrées : inclinaison du téléphone (facultatif)
+   ============================================================ */
+function screenAngle() {
+  const a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle
+    : (typeof window.orientation === 'number' ? window.orientation : 0);
+  return ((a % 360) + 360) % 360;
+}
+// Convertit (beta, gamma) en inclinaison « droite » et « vers soi » selon l'orientation de l'écran.
+function tiltAxes(beta, gamma, angle) {
+  if (angle === 90) return { x: beta, y: -gamma };
+  if (angle === 270) return { x: -beta, y: gamma };
+  if (angle === 180) return { x: -gamma, y: beta };
+  return { x: gamma, y: -beta };
+}
+function angDiff(a, b) { let d = a - b; while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+function tiltCurve(deg) {
+  const a = Math.abs(deg); if (a < TILT.dead) return 0;
+  return Math.sign(deg) * Math.min(1, (a - TILT.dead) / (TILT.range - TILT.dead));
+}
+function onOrientation(e) {
+  if (e.beta === null || e.gamma === null || e.beta === undefined) return;
+  tilt.events++;
+  const ax = tiltAxes(e.beta, e.gamma, screenAngle());
+  tilt.raw = ax;
+  if (!tilt.neutral) {
+    tilt.samples.push(ax);
+    if (tilt.samples.length >= TILT.calibSamples) {
+      const n = tilt.samples.length;
+      tilt.neutral = { x: tilt.samples.reduce((s, v) => s + v.x, 0) / n, y: tilt.samples.reduce((s, v) => s + v.y, 0) / n, angle: screenAngle() };
+      tilt.samples = [];
+      setTilt('active', 'Inclinaison prête ! Penche doucement le téléphone pour voler.');
+    }
+    return;
+  }
+  if (tilt.neutral.angle !== screenAngle()) { recalibrate(); return; }   // l'écran a tourné : on recalibre
+  const tx = tiltCurve(angDiff(ax.x, tilt.neutral.x)), ty = tiltCurve(angDiff(ax.y, tilt.neutral.y));
+  input.tx = lerp(input.tx, tx, TILT.smooth); input.ty = lerp(input.ty, ty, TILT.smooth);
+}
+function recalibrate() {
+  tilt.neutral = null; tilt.samples = []; input.tx = 0; input.ty = 0;
+  if (tilt.enabled) { setTilt('calibrating', 'Calibrage… tiens le téléphone bien droit.'); if (mode === 'playing') showHint('Téléphone recentré', 1.8); }
+}
+function setTilt(status, msg) {
+  tilt.status = status;
+  document.body.dataset.tilt = (status === 'active' || status === 'calibrating') ? 'on' : 'off';
+  $('btn-tilt').setAttribute('aria-pressed', String(tilt.enabled));
+  $('btn-tilt').textContent = tilt.enabled ? 'Inclinaison activée (toucher pour arrêter)' : 'Diriger en penchant le téléphone';
+  if (msg !== undefined) $('tilt-status').textContent = msg;
+}
+function tiltOff(status, msg) {
+  window.removeEventListener('deviceorientation', onOrientation);
+  tilt.enabled = false; tilt.neutral = null; tilt.samples = []; input.tx = 0; input.ty = 0;
+  setTilt(status, msg);
+}
+// Appelé UNIQUEMENT depuis un appui explicite sur le bouton (exigence iOS).
+async function enableTilt() {
+  if (tilt.enabled) { tiltOff('off', 'Inclinaison arrêtée. La manette reste disponible.'); return; }
+  if (!window.isSecureContext) { tiltOff('insecure', 'Capteurs indisponibles : la page doit être ouverte en https. Utilise la manette !'); return; }
+  if (typeof window.DeviceOrientationEvent === 'undefined') { tiltOff('unsupported', 'Cet appareil n\'a pas de capteur d\'inclinaison. Utilise la manette !'); return; }
+  try {
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      setTilt('asking', 'Autorise l\'accès au mouvement…');
+      const res = await DeviceOrientationEvent.requestPermission();
+      if (res !== 'granted') { tiltOff('denied', 'Autorisation refusée. Pas de souci : utilise la manette !'); return; }
+    }
+  } catch (err) { tiltOff('denied', 'Capteur indisponible. Utilise la manette !'); return; }
+  tilt.enabled = true; tilt.neutral = null; tilt.samples = []; tilt.events = 0;
+  window.addEventListener('deviceorientation', onOrientation);
+  setTilt('calibrating', 'Calibrage… tiens le téléphone comme tu aimes jouer.');
+  setTimeout(() => {
+    if (tilt.enabled && tilt.events === 0) tiltOff('unsupported', 'Aucun capteur détecté sur cet appareil. Utilise la manette ou le clavier !');
+  }, 1500);
+}
+$('btn-tilt').addEventListener('click', () => { enableTilt(); });
+$('btn-recenter').addEventListener('click', (e) => { recalibrate(); e.currentTarget.blur(); });
+
+/* ============================================================
+   Boutons
+   ============================================================ */
+$('btn-start').addEventListener('click', startGame);
+$('btn-restart').addEventListener('click', startGame);
+$('btn-sound').addEventListener('click', (e) => {
+  soundOn = !soundOn; e.currentTarget.setAttribute('aria-pressed', String(soundOn)); e.currentTarget.blur();
+  if (soundOn) { audioInit(); tone(660, 0.1, 'sine', 0.12); }
+});
+
+/* ============================================================
+   État de diagnostic en lecture seule (pour les tests automatiques)
+   ============================================================ */
+const r2 = (v) => Math.round(v * 100) / 100;
+Object.defineProperty(window, '__batPaint', {
+  enumerable: true, configurable: false, writable: false,
+  value: Object.freeze({
+    getState: () => ({
+      mode, paused, portrait: document.body.classList.contains('portrait'), touch: document.body.classList.contains('touch'),
+      painted, target: TARGET, shots, hits, speed: r2(speed), time: r2(time),
+      bat: { x: r2(bat.x), y: r2(bat.y) },
+      input: { x: r2(input.x), y: r2(input.y), source: input.source, firing: input.fireKey || input.firePtr > 0 },
+      tilt: { status: tilt.status, enabled: tilt.enabled, calibrated: !!tilt.neutral, x: r2(input.tx), y: r2(input.ty), secure: window.isSecureContext },
+      balls: balls.length,
+      castles: castles.map(c => ({ id: c.id, x: r2(c.x), z: r2(c.z), base: r2(c.base), partsPainted: c.count, parts: Object.keys(c.parts), splats: c.splats.length, done: c.done })),
+      view: { w: W, h: H, dpr: DPR },
+    }),
+  }),
+});
+
+layout();
+resetWorld();
+requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>
