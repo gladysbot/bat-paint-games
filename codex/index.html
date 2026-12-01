@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>Chauve-Souris Peintre</title>
+  <style>
+    :root {
+      --sky-top: #8bd5ff;
+      --sky-mid: #6ab8ff;
+      --sky-low: #f7d8a6;
+      --grass: #7cc85f;
+      --panel: rgba(255, 255, 255, 0.86);
+      --ink: #25324a;
+      --joy: #ff8e3c;
+      --ok: #30b35f;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--sky-top), var(--sky-mid) 62%, var(--sky-low));
+      font-family: "Trebuchet MS", "Comic Sans MS", "Marker Felt", sans-serif;
+      color: var(--ink);
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    #game {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    .hud {
+      position: fixed;
+      top: env(safe-area-inset-top, 10px);
+      left: env(safe-area-inset-left, 10px);
+      right: env(safe-area-inset-right, 10px);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 3px solid rgba(37, 50, 74, 0.18);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: clamp(14px, 2.5vw, 20px);
+      text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+    }
+
+    .barWrap {
+      flex: 1;
+      min-width: 140px;
+      max-width: 480px;
+      height: 30px;
+      background: rgba(255,255,255,0.8);
+      border: 3px solid rgba(37, 50, 74, 0.22);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: inset 0 2px 7px rgba(0,0,0,0.08);
+    }
+
+    .bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #ff5f7b, #ffd443, #39c66b, #45aaff);
+      transition: width 0.18s linear;
+    }
+
+    .controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: env(safe-area-inset-bottom, 0);
+      padding: 8px 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .touchPad {
+      width: min(40vw, 230px);
+      height: min(40vw, 230px);
+      border-radius: 50%;
+      border: 4px solid rgba(37, 50, 74, 0.33);
+      background: rgba(255,255,255,0.2);
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+      display: block;
+    }
+
+    .knob {
+      width: 44%;
+      height: 44%;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.75);
+      border: 3px solid rgba(37, 50, 74, 0.28);
+      position: absolute;
+      left: 28%;
+      top: 28%;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.16);
+      transition: transform 0.08s linear;
+    }
+
+    .paintBtn {
+      width: min(34vw, 190px);
+      height: min(34vw, 190px);
+      border: 4px solid rgba(37, 50, 74, 0.28);
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff8, #ff8e3c 58%, #ec6f1f 100%);
+      color: #fff;
+      font-weight: 800;
+      font-size: clamp(18px, 3.6vw, 30px);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+      pointer-events: auto;
+      display: block;
+    }
+
+    .motionPanel {
+      position: fixed;
+      right: env(safe-area-inset-right, 10px);
+      top: calc(env(safe-area-inset-top, 10px) + 48px);
+      background: var(--panel);
+      border: 2px solid rgba(37, 50, 74, 0.2);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 240px;
+    }
+
+    .motionPanel button {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px;
+      background: #4f8cf7;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .motionPanel button.secondary { background: #5f6f85; }
+    .motionState {
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(23, 36, 56, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 10;
+    }
+
+    .card {
+      width: min(92vw, 600px);
+      background: #fff8e9;
+      border-radius: 24px;
+      border: 5px solid #ffd26e;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.25);
+      padding: 16px 18px;
+      text-align: center;
+    }
+
+    .card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(30px, 6vw, 56px);
+      color: #d26612;
+    }
+
+    .card p {
+      margin: 8px 0;
+      font-size: clamp(18px, 3.5vw, 28px);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .card button {
+      margin-top: 10px;
+      font-size: clamp(18px, 3.8vw, 30px);
+      font-weight: 800;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffb04f, #ef7b1f);
+      color: #fff;
+      padding: 10px 22px;
+      box-shadow: 0 6px 0 #bf5f17;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="game" aria-label="Jeu de peinture avec chauve-souris"></canvas>
+
+  <div class="hud">
+    <div class="pill" id="statusText">Peins le château !</div>
+    <div class="barWrap" aria-label="Progression peinture château">
+      <div class="bar" id="progressBar"></div>
+    </div>
+    <div class="pill" id="percentText">0%</div>
+  </div>
+
+  <div class="motionPanel" id="motionPanel">
+    <button id="motionBtn">Activer l'inclinaison</button>
+    <button class="secondary hidden" id="calibrateBtn">Recalibrer</button>
+    <div class="motionState" id="motionState">Inclinaison: non activée</div>
+  </div>
+
+  <div class="controls">
+    <div class="touchPad" id="touchPad" aria-label="Zone de pilotage tactile">
+      <div class="knob" id="knob"></div>
+    </div>
+    <button class="paintBtn" id="paintBtn" aria-label="Bouton peinture">PEINDRE</button>
+  </div>
+
+  <div class="overlay" id="introOverlay" role="dialog" aria-modal="true">
+    <div class="card">
+      <h1>Salut pilote !</h1>
+      <p>1. Glisse dans le rond pour guider la chauve-souris.</p>
+      <p>2. Appuie sur PEINDRE pour colorer le château.</p>
+      <p>Clavier: flèches/WASD + Espace.</p>
+      <button id="startBtn">Jouer !</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="winOverlay" role="dialog" aria-modal="true">
+    <div class="card">
+      <h1>Bravo !</h1>
+      <p>Le château est super coloré !</p>
+      <p>Tu veux recommencer ?</p>
+      <button id="restartBtn">Encore !</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="rotateOverlay" role="dialog" aria-modal="true">
+    <div class="card">
+      <h1>Tourne l'écran</h1>
+      <p>Mets ton téléphone en paysage pour piloter.</p>
+      <p>Ensuite, c'est parti !</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const gameErrors = [];
+      const originalConsoleError = console.error;
+      console.error = function (...args) {
+        gameErrors.push(args.map(String).join(' '));
+        return originalConsoleError.apply(console, args);
+      };
+      window.addEventListener('error', (evt) => {
+        gameErrors.push(String(evt.message || evt.error || 'window error'));
+      });
+
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const progressBar = document.getElementById('progressBar');
+      const percentText = document.getElementById('percentText');
+      const statusText = document.getElementById('statusText');
+      const winOverlay = document.getElementById('winOverlay');
+      const restartBtn = document.getElementById('restartBtn');
+      const rotateOverlay = document.getElementById('rotateOverlay');
+      const touchPad = document.getElementById('touchPad');
+      const knob = document.getElementById('knob');
+      const paintBtn = document.getElementById('paintBtn');
+      const introOverlay = document.getElementById('introOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const motionBtn = document.getElementById('motionBtn');
+      const calibrateBtn = document.getElementById('calibrateBtn');
+      const motionState = document.getElementById('motionState');
+
+      const state = {
+        w: 0,
+        h: 0,
+        dpr: 1,
+        isPortrait: false,
+        done: false,
+        batX: 0,
+        batY: 0,
+        steerX: 0,
+        steerY: 0,
+        keyX: 0,
+        keyY: 0,
+        touchX: 0,
+        touchY: 0,
+        orientX: 0,
+        orientY: 0,
+        balls: [],
+        splats: [],
+        paintCells: new Set(),
+        paintHits: 0,
+        progress: 0,
+        lastShotAt: 0,
+        sceneT: 0,
+        castleDepth: 0,
+        castleCenterX: 0,
+        castleCenterY: 0,
+        castleW: 0,
+        castleH: 0,
+        motionActive: false,
+        motionSupported: typeof window.DeviceOrientationEvent !== 'undefined',
+        motionAllowed: false,
+        motionDenied: false,
+        motionNeedsPermission: typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission === 'function',
+        smoothGamma: 0,
+        smoothBeta: 0,
+        baseGamma: 0,
+        baseBeta: 0,
+        hasBaseline: false
+      };
+
+      const paintColors = ['#ff4060', '#ffd83f', '#30cf78', '#40a6ff', '#b04cff', '#ff7d2d'];
+      const PAINT_GOAL = 30;
+
+      function resize() {
+        state.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        state.w = window.innerWidth;
+        state.h = window.innerHeight;
+        canvas.width = Math.floor(state.w * state.dpr);
+        canvas.height = Math.floor(state.h * state.dpr);
+        canvas.style.width = state.w + 'px';
+        canvas.style.height = state.h + 'px';
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        updateOrientationState();
+      }
+
+      function updateOrientationState() {
+        state.isPortrait = state.h > state.w;
+        rotateOverlay.classList.toggle('hidden', !state.isPortrait);
+      }
+
+      function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+
+      function resetGame() {
+        state.done = false;
+        state.batX = 0;
+        state.batY = 0;
+        state.steerX = 0;
+        state.steerY = 0;
+        state.keyX = 0;
+        state.keyY = 0;
+        state.touchX = 0;
+        state.touchY = 0;
+        state.orientX = 0;
+        state.orientY = 0;
+        state.balls = [];
+        state.splats = [];
+        state.paintCells.clear();
+        state.paintHits = 0;
+        state.progress = 0;
+        state.sceneT = 0;
+        state.lastShotAt = 0;
+        statusText.textContent = 'Peins le château !';
+        progressBar.style.width = '0%';
+        percentText.textContent = '0%';
+        winOverlay.classList.add('hidden');
+      }
+
+      function dismissIntro() {
+        introOverlay.classList.add('hidden');
+      }
+
+      function updateProgress() {
+        state.progress = clamp((state.paintHits / PAINT_GOAL) * 100, 0, 100);
+        const p = Math.floor(state.progress);
+        progressBar.style.width = p + '%';
+        percentText.textContent = p + '%';
+        if (!state.done && state.progress >= 100) {
+          state.done = true;
+          statusText.textContent = 'Youpi ! Château terminé !';
+          winOverlay.classList.remove('hidden');
+        }
+      }
+
+      function colorChoice() {
+        return paintColors[(Math.random() * paintColors.length) | 0];
+      }
+
+      function firePaintball() {
+        if (state.done || state.isPortrait) return;
+        const now = performance.now();
+        if (now - state.lastShotAt < 120) return;
+        state.lastShotAt = now;
+        const bat = getBatScreenPos();
+        state.balls.push({
+          x: bat.x + 35,
+          y: bat.y - 10,
+          life: 0,
+          targetX: state.castleCenterX + state.batX * state.castleW * 0.42 + (Math.random() - 0.5) * 40,
+          targetY: state.castleCenterY + state.batY * state.castleH * 0.32 + (Math.random() - 0.5) * 24,
+          color: colorChoice()
+        });
+      }
+
+      function getBatScreenPos() {
+        return {
+          x: state.w * 0.26 + state.batX * state.w * 0.16,
+          y: state.h * 0.45 + state.batY * state.h * 0.18 + Math.sin(state.sceneT * 2.7) * 8
+        };
+      }
+
+      function update(dt) {
+        if (!state.done && !state.isPortrait) {
+          state.sceneT += dt;
+        }
+
+        const steerMixX = clamp(state.keyX + state.touchX + state.orientX, -1, 1);
+        const steerMixY = clamp(state.keyY + state.touchY + state.orientY, -1, 1);
+        state.steerX = lerp(state.steerX, steerMixX, 0.14);
+        state.steerY = lerp(state.steerY, steerMixY, 0.14);
+        state.batX = lerp(state.batX, state.steerX, 0.1);
+        state.batY = lerp(state.batY, state.steerY, 0.1);
+
+        state.castleDepth = 0.58 + Math.sin(state.sceneT * 0.4) * 0.03;
+        state.castleCenterX = state.w * 0.72;
+        state.castleCenterY = state.h * 0.53;
+        state.castleW = state.w * (0.34 + state.castleDepth * 0.09);
+        state.castleH = state.h * (0.44 + state.castleDepth * 0.08);
+
+        for (let i = state.balls.length - 1; i >= 0; i -= 1) {
+          const ball = state.balls[i];
+          ball.life += dt * 1.95;
+          if (ball.life >= 1) {
+            state.splats.push({
+              x: ball.targetX,
+              y: ball.targetY,
+              radius: 13 + Math.random() * 12,
+              color: ball.color,
+              alpha: 0.95
+            });
+
+            const nx = (ball.targetX - (state.castleCenterX - state.castleW * 0.5)) / state.castleW;
+            const ny = (ball.targetY - (state.castleCenterY - state.castleH * 0.58)) / state.castleH;
+            if (nx >= 0.08 && nx <= 0.92 && ny >= 0.08 && ny <= 0.92) {
+              const cx = Math.floor(nx * 12);
+              const cy = Math.floor(ny * 8);
+              const cellKey = cx + ':' + cy;
+              const isNewCell = !state.paintCells.has(cellKey);
+              state.paintCells.add(cellKey);
+              state.paintHits += isNewCell ? 2 : 1;
+              updateProgress();
+            }
+            state.balls.splice(i, 1);
+          }
+        }
+
+        for (let i = state.splats.length - 1; i >= 0; i -= 1) {
+          const s = state.splats[i];
+          s.alpha -= dt * 0.03;
+          if (s.alpha <= 0.22) {
+            state.splats.splice(i, 1);
+          }
+        }
+      }
+
+      function drawCloud(x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.arc(24, -8, 22, 0, Math.PI * 2);
+        ctx.arc(50, 0, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawCastle() {
+        const cx = state.castleCenterX;
+        const cy = state.castleCenterY;
+        const w = state.castleW;
+        const h = state.castleH;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        ctx.fillStyle = '#6f7a90';
+        ctx.fillRect(-w * 0.42, -h * 0.24, w * 0.84, h * 0.62);
+
+        const towerW = w * 0.18;
+        const towerH = h * 0.72;
+        ctx.fillRect(-w * 0.48, -h * 0.42, towerW, towerH);
+        ctx.fillRect(w * 0.30, -h * 0.42, towerW, towerH);
+
+        ctx.fillStyle = '#55617a';
+        for (let i = -4; i <= 4; i++) {
+          ctx.fillRect(i * w * 0.09 - w * 0.04, -h * 0.30, w * 0.05, h * 0.08);
+        }
+        for (let i = 0; i < 4; i++) {
+          ctx.fillRect(-w * 0.49 + i * towerW * 0.25, -h * 0.46, towerW * 0.14, h * 0.08);
+          ctx.fillRect(w * 0.30 + i * towerW * 0.25, -h * 0.46, towerW * 0.14, h * 0.08);
+        }
+
+        ctx.fillStyle = '#4a5a73';
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.11, h * 0.38);
+        ctx.lineTo(-w * 0.11, h * 0.1);
+        ctx.quadraticCurveTo(0, -h * 0.02, w * 0.11, h * 0.1);
+        ctx.lineTo(w * 0.11, h * 0.38);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#95a6c4';
+        for (let y = 0; y < 6; y++) {
+          for (let x = 0; x < 11; x++) {
+            if ((x + y) % 2 === 0) {
+              const bx = -w * 0.39 + x * w * 0.071;
+              const by = -h * 0.18 + y * h * 0.08;
+              ctx.fillRect(bx, by, w * 0.06, h * 0.04);
+            }
+          }
+        }
+
+        for (const s of state.splats) {
+          ctx.globalAlpha = s.alpha;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          const lx = s.x - cx;
+          const ly = s.y - cy;
+          for (let i = 0; i < 7; i++) {
+            const ang = (Math.PI * 2 * i) / 7;
+            const rr = s.radius * (0.65 + Math.sin(i * 3.1) * 0.26 + Math.random() * 0.18);
+            const px = lx + Math.cos(ang) * rr;
+            const py = ly + Math.sin(ang) * rr;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      }
+
+      function drawBat() {
+        const bat = getBatScreenPos();
+        const flap = Math.sin(state.sceneT * 16) * 0.55;
+
+        ctx.save();
+        ctx.translate(bat.x, bat.y);
+
+        ctx.strokeStyle = '#362f4e';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.quadraticCurveTo(-56, -22 - flap * 14, -90, 8 - flap * 4);
+        ctx.moveTo(-5, 0);
+        ctx.quadraticCurveTo(-56, 28 + flap * 10, -90, 14 + flap * 4);
+        ctx.moveTo(5, 0);
+        ctx.quadraticCurveTo(56, -22 - flap * 14, 90, 8 - flap * 4);
+        ctx.moveTo(5, 0);
+        ctx.quadraticCurveTo(56, 28 + flap * 10, 90, 14 + flap * 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#5b4f86';
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 30, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#7e71ac';
+        ctx.beginPath();
+        ctx.ellipse(0, 14, 14, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8f4ff';
+        ctx.beginPath();
+        ctx.arc(-10, 2, 7, 0, Math.PI * 2);
+        ctx.arc(10, 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#242038';
+        ctx.beginPath();
+        ctx.arc(-10, 2, 3.2, 0, Math.PI * 2);
+        ctx.arc(10, 2, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ff8aa9';
+        ctx.beginPath();
+        ctx.arc(0, 11, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(4, -26);
+        ctx.fillStyle = '#42b86a';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 8, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffd7b5';
+        ctx.beginPath();
+        ctx.arc(0, -10, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#6a3d2a';
+        ctx.fillRect(-5, -15, 10, 3);
+        ctx.fillStyle = '#2f2f2f';
+        ctx.fillRect(-4, 8, 3, 10);
+        ctx.fillRect(1, 8, 3, 10);
+        ctx.fillStyle = '#ffa546';
+        ctx.fillRect(-11, -1, 22, 4);
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawBackground() {
+        ctx.clearRect(0, 0, state.w, state.h);
+
+        const grad = ctx.createLinearGradient(0, 0, 0, state.h);
+        grad.addColorStop(0, '#8bd5ff');
+        grad.addColorStop(0.62, '#6ab8ff');
+        grad.addColorStop(1, '#f7d8a6');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, state.w, state.h);
+
+        ctx.fillStyle = '#99cdf4';
+        ctx.beginPath();
+        ctx.moveTo(0, state.h * 0.59);
+        ctx.quadraticCurveTo(state.w * 0.26, state.h * 0.50, state.w * 0.5, state.h * 0.59);
+        ctx.quadraticCurveTo(state.w * 0.72, state.h * 0.67, state.w, state.h * 0.57);
+        ctx.lineTo(state.w, state.h);
+        ctx.lineTo(0, state.h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#7ec85f';
+        ctx.beginPath();
+        ctx.moveTo(0, state.h * 0.7);
+        ctx.quadraticCurveTo(state.w * 0.2, state.h * 0.64, state.w * 0.44, state.h * 0.71);
+        ctx.quadraticCurveTo(state.w * 0.76, state.h * 0.78, state.w, state.h * 0.69);
+        ctx.lineTo(state.w, state.h);
+        ctx.lineTo(0, state.h);
+        ctx.closePath();
+        ctx.fill();
+
+        const c1 = (state.sceneT * 20) % (state.w + 140);
+        const c2 = (state.sceneT * 11 + 280) % (state.w + 180);
+        drawCloud(state.w - c1, state.h * 0.18, 1.2);
+        drawCloud(state.w - c2, state.h * 0.27, 0.9);
+
+        ctx.fillStyle = '#7caad3';
+        for (let i = 0; i < 4; i++) {
+          const px = (state.w * (0.1 + i * 0.28)) - (state.sceneT * (5 + i * 2) % (state.w * 1.2));
+          const py = state.h * (0.56 + i * 0.02);
+          const hw = state.w * (0.12 + i * 0.01);
+          const hh = state.h * (0.06 + i * 0.005);
+          ctx.beginPath();
+          ctx.moveTo(px - hw, py + hh);
+          ctx.lineTo(px, py - hh);
+          ctx.lineTo(px + hw, py + hh);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      function drawBalls() {
+        for (const ball of state.balls) {
+          const x = lerp(ball.x, ball.targetX, ball.life);
+          const y = lerp(ball.y, ball.targetY, ball.life) - Math.sin(ball.life * Math.PI) * 40;
+          const r = 8 - ball.life * 2;
+          ctx.fillStyle = ball.color;
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(3, r), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function draw() {
+        drawBackground();
+        drawCastle();
+        drawBalls();
+        drawBat();
+      }
+
+      function loop(ts) {
+        if (!loop.last) loop.last = ts;
+        const dt = Math.min(0.033, (ts - loop.last) / 1000);
+        loop.last = ts;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      function bindKeyboard() {
+        const keys = new Set();
+
+        function recalc() {
+          state.keyX = (keys.has('ArrowRight') || keys.has('d')) - (keys.has('ArrowLeft') || keys.has('a'));
+          state.keyY = (keys.has('ArrowDown') || keys.has('s')) - (keys.has('ArrowUp') || keys.has('w'));
+        }
+
+        window.addEventListener('keydown', (e) => {
+          const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+          dismissIntro();
+          keys.add(k);
+          if (k === ' ' || k === 'Enter') {
+            e.preventDefault();
+            firePaintball();
+          }
+          if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k)) e.preventDefault();
+          recalc();
+        });
+
+        window.addEventListener('keyup', (e) => {
+          const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+          keys.delete(k);
+          recalc();
+        });
+      }
+
+      function bindTouch() {
+        let activeId = null;
+        let startX = 0;
+        let startY = 0;
+
+        function setKnob(x, y) {
+          knob.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+        }
+
+        touchPad.addEventListener('pointerdown', (e) => {
+          dismissIntro();
+          activeId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          touchPad.setPointerCapture(e.pointerId);
+        });
+
+        touchPad.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== activeId) return;
+          const max = touchPad.clientWidth * 0.33;
+          const dx = clamp(e.clientX - startX, -max, max);
+          const dy = clamp(e.clientY - startY, -max, max);
+          state.touchX = clamp(dx / max, -1, 1);
+          state.touchY = clamp(dy / max, -1, 1);
+          setKnob(dx * 0.55, dy * 0.55);
+        });
+
+        function clearPad() {
+          activeId = null;
+          state.touchX = 0;
+          state.touchY = 0;
+          setKnob(0, 0);
+        }
+
+        touchPad.addEventListener('pointerup', clearPad);
+        touchPad.addEventListener('pointercancel', clearPad);
+        paintBtn.addEventListener('pointerdown', () => {
+          dismissIntro();
+          firePaintball();
+        });
+      }
+
+      function applyOrientation(gamma, beta) {
+        if (!state.hasBaseline) {
+          state.baseGamma = gamma;
+          state.baseBeta = beta;
+          state.hasBaseline = true;
+        }
+
+        state.smoothGamma = lerp(state.smoothGamma, gamma - state.baseGamma, 0.22);
+        state.smoothBeta = lerp(state.smoothBeta, beta - state.baseBeta, 0.22);
+
+        const dead = 3.8;
+        function dz(v) {
+          if (Math.abs(v) < dead) return 0;
+          return v - Math.sign(v) * dead;
+        }
+
+        state.orientX = clamp(dz(state.smoothGamma) / 20, -1, 1);
+        state.orientY = clamp(dz(state.smoothBeta) / 25, -1, 1);
+      }
+
+      function onDeviceOrientation(e) {
+        if (!state.motionActive) return;
+        if (typeof e.gamma !== 'number' || typeof e.beta !== 'number') return;
+        applyOrientation(e.gamma, e.beta);
+      }
+
+      function updateMotionStateLabel(text) {
+        motionState.textContent = text;
+      }
+
+      async function enableMotion() {
+        if (!state.motionSupported) {
+          updateMotionStateLabel("Inclinaison: non disponible sur cet appareil");
+          return;
+        }
+
+        if (!window.isSecureContext) {
+          updateMotionStateLabel("Inclinaison: besoin d'une page sécurisée (https)");
+          return;
+        }
+
+        try {
+          if (state.motionNeedsPermission) {
+            const res = await window.DeviceOrientationEvent.requestPermission();
+            if (res !== 'granted') {
+              state.motionDenied = true;
+              updateMotionStateLabel('Inclinaison refusée, utilise tactile/clavier');
+              return;
+            }
+          }
+
+          window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+          state.motionActive = true;
+          state.motionAllowed = true;
+          state.motionDenied = false;
+          state.hasBaseline = false;
+          calibrateBtn.classList.remove('hidden');
+          updateMotionStateLabel('Inclinaison activée: bouge doucement ton appareil');
+        } catch (err) {
+          state.motionDenied = true;
+          updateMotionStateLabel('Inclinaison indisponible, utilise tactile/clavier');
+        }
+      }
+
+      motionBtn.addEventListener('click', enableMotion);
+      calibrateBtn.addEventListener('click', () => {
+        state.hasBaseline = false;
+        state.smoothBeta = 0;
+        state.smoothGamma = 0;
+        updateMotionStateLabel('Recalibrage prêt: tiens l\'appareil bien droit');
+      });
+
+      restartBtn.addEventListener('click', resetGame);
+      startBtn.addEventListener('click', dismissIntro);
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', updateOrientationState);
+
+      bindKeyboard();
+      bindTouch();
+      resize();
+      resetGame();
+      requestAnimationFrame(loop);
+
+      window.__paintGame = {
+        firePaintball,
+        getProgress: () => state.progress,
+        isDone: () => state.done,
+        getBatX: () => state.batX,
+        getBatY: () => state.batY,
+        isPortrait: () => state.isPortrait,
+        getMotionLabel: () => motionState.textContent,
+        getErrors: () => gameErrors.slice()
+      };
+    })();
+  </script>
+</body>
+</html>
