@@ -1,0 +1,69 @@
+{
+  "assets": [
+    {
+      "path": "audio.js",
+      "bytes": 1406,
+      "sha256": "ea5d4cc83e4d69e9d92ef780563b471cb8bb0ea2fc59ccfb4b1023b8c490633d"
+    },
+    {
+      "path": "effects.js",
+      "bytes": 4267,
+      "sha256": "60bf61e1198afb48a9ea0d9aa98a0d6c5755ed61134ce9a9315042e747d778bd"
+    },
+    {
+      "path": "fonts/OFL.txt",
+      "bytes": 4397,
+      "sha256": "2db08f46f614cf63e96dc99390112b2a1d2c4171370443f510e2163fd4ad40eb"
+    },
+    {
+      "path": "fonts/lilita.woff2",
+      "bytes": 10672,
+      "sha256": "d2575d4fa3632580aafcbcdf6978b3b57e144b90cf5bd9c2c98194f28b869704"
+    },
+    {
+      "path": "game.js",
+      "bytes": 17324,
+      "sha256": "72d59a9d9aa175158f9ee741b751161a0ec2538fabee74b4bd96d3877b634132"
+    },
+    {
+      "path": "index.html",
+      "bytes": 4968,
+      "sha256": "2c085a15f236585c6454b5826b91d38241ad24b690134e74fb42e1c5ec105276"
+    },
+    {
+      "path": "model.js",
+      "bytes": 7609,
+      "sha256": "00a1cf3a675af520096b7e95ec418db28dba770686f8b1f09fead3eb9d9ecd9c"
+    },
+    {
+      "path": "sky.js",
+      "bytes": 4426,
+      "sha256": "f7a047a0eb3425d97da71d035bb9c71c309f76cac476c866ffa974e0d86ed363"
+    },
+    {
+      "path": "style.css",
+      "bytes": 7970,
+      "sha256": "22d3dbf8b489b37f971d4fce06a613d0b9e52b422e2cb5bd97728a1d94a58b71"
+    },
+    {
+      "path": "tilt.js",
+      "bytes": 3834,
+      "sha256": "1722522c4d74055fe2d12fbc4de1dd195133a0fb31756606ec806263bd784ba0"
+    },
+    {
+      "path": "valley.js",
+      "bytes": 13942,
+      "sha256": "2b14c6b81454b6f91b75229b0399849bd8544407d8bb1fe99e0b15b37af26765"
+    },
+    {
+      "path": "vendor/three-LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    {
+      "path": "vendor/three.js",
+      "bytes": 748850,
+      "sha256": "ccf5fbb596958fef03e81d631b3316730d9146d0d1cb6a4e99b1fd2388cef573"
+    }
+  ]
+}
