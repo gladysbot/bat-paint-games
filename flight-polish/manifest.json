@@ -1,0 +1,74 @@
+{
+  "assets": [
+    {
+      "path": "audio.js",
+      "bytes": 1489,
+      "sha256": "81d5eff6ba3220ca4fbe6b50e03442e6dfb1ecb11402dd5a352dd99c33337204"
+    },
+    {
+      "path": "effects.js",
+      "bytes": 4531,
+      "sha256": "8ee8b56d27cdd0805a308e1e6cf94299723dbd56c747e7f0cdccf18bc58a9bc6"
+    },
+    {
+      "path": "flight.js",
+      "bytes": 3680,
+      "sha256": "3dc8f3264d301b96cbf7b09fd7206fa36377ed5d0517b0b02ebc7e5064364339"
+    },
+    {
+      "path": "fonts/OFL.txt",
+      "bytes": 4397,
+      "sha256": "2db08f46f614cf63e96dc99390112b2a1d2c4171370443f510e2163fd4ad40eb"
+    },
+    {
+      "path": "fonts/lilita.woff2",
+      "bytes": 10672,
+      "sha256": "d2575d4fa3632580aafcbcdf6978b3b57e144b90cf5bd9c2c98194f28b869704"
+    },
+    {
+      "path": "game.js",
+      "bytes": 17515,
+      "sha256": "f104a48b7eb315c4b459d4569e3e54e9e4d9c0b9fca21c1bc6e204dabc2021d9"
+    },
+    {
+      "path": "index.html",
+      "bytes": 5025,
+      "sha256": "a93ab2c5ad2745ea0a231de720c3bb1f2ce8802fe239fcff80f91921d35c0d4c"
+    },
+    {
+      "path": "model.js",
+      "bytes": 8236,
+      "sha256": "3e75d27869a096011c662ef8b6e17b2bb7fca5ba706ca2026a9a14bbd806e216"
+    },
+    {
+      "path": "sky.js",
+      "bytes": 4426,
+      "sha256": "f7a047a0eb3425d97da71d035bb9c71c309f76cac476c866ffa974e0d86ed363"
+    },
+    {
+      "path": "style.css",
+      "bytes": 8262,
+      "sha256": "c137114390e84cc381b73b2e5b070ee8f81de477d15e0413a0623b5c7148d0f3"
+    },
+    {
+      "path": "tilt.js",
+      "bytes": 5638,
+      "sha256": "9d0740e3d960b80ac001f93b98f048b2b4ce3017b7da37877e507d842ccd7d65"
+    },
+    {
+      "path": "valley.js",
+      "bytes": 11684,
+      "sha256": "c625a2db4e2d9092000f8e1de4d5dd210b03f2790479f53c5bb36babd26b9190"
+    },
+    {
+      "path": "vendor/three-LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    {
+      "path": "vendor/three.js",
+      "bytes": 748850,
+      "sha256": "ccf5fbb596958fef03e81d631b3316730d9146d0d1cb6a4e99b1fd2388cef573"
+    }
+  ]
+}
