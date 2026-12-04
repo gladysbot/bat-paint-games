@@ -1,0 +1,29 @@
+{
+  "assets": [
+    {
+      "path": "icon.png",
+      "bytes": 621,
+      "sha256": "49303919827ffaeec79dffbdb64abef49800ef087af9622b8611b35837154c4e"
+    },
+    {
+      "path": "index.html",
+      "bytes": 6656,
+      "sha256": "eaa265739d108af238212cda5c82f41c35f1a90515aa4e3673c0c5a4c1b46b2d"
+    },
+    {
+      "path": "lab.css",
+      "bytes": 11114,
+      "sha256": "f78a00c0649ced89e62b90b5f2a1b623c971e341c507d79e2af3020c7b0efab7"
+    },
+    {
+      "path": "lab.js",
+      "bytes": 17277,
+      "sha256": "6c09911698d3d59bdc21b98df25ba2ed72d542e72bd373e3e5f27cacbc9a4cb6"
+    },
+    {
+      "path": "mapping.js",
+      "bytes": 1267,
+      "sha256": "38fefde9662b1413bf41990cf3b767e1f8cca79ff6d297e1a62ae86489729a00"
+    }
+  ]
+}

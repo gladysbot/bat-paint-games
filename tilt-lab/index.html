@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#edf1ea">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>Tilt Lab · Phone orientation diagnostic</title>
+  <link rel="icon" href="./icon.png">
+  <link rel="stylesheet" href="./lab.css">
+  <script type="module" src="./lab.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <span class="mark" aria-hidden="true"><i></i></span><h1>Tilt Lab</h1>
+      <span class="subtitle">Phone orientation diagnostic</span>
+      <span class="privacy"><i aria-hidden="true"></i> On-device only</span>
+    </div>
+  </header>
+  <main>
+    <noscript>Enable JavaScript to run the sensor diagnostic.</noscript>
+    <p class="rotate-hint">Rotate to landscape to use the tilt monitor. You can enable motion here.</p>
+    <div class="instrument">
+      <section class="scope" aria-labelledby="monitor-title">
+        <div class="scope-head"><h2 id="monitor-title">Live tilt</h2><div class="scope-actions"><span id="monitor-state" class="scope-status">Standby</span><button id="scope-record" type="button" aria-label="Start sensor recording">Record</button></div></div>
+        <div class="plot" role="img" aria-label="Calibrated tilt indicator. Positive horizontal points right and positive vertical points up. Values appear below.">
+          <div class="field">
+            <div class="guide outer"></div><div class="guide inner"></div>
+            <div class="axis x"></div><div class="axis y"></div>
+            <span class="axis-label left">−H</span><span class="axis-label right">+H</span>
+            <span class="axis-label top">+V</span><span class="axis-label bottom">−V</span>
+            <div id="dot" class="dot"></div>
+          </div>
+        </div>
+        <div class="scope-values">
+          <div><span>Horizontal</span><b id="h-deg">—</b><small id="h-target">— target</small></div>
+          <div><span>Vertical</span><b id="v-deg">—</b><small id="v-target">— target</small></div>
+        </div>
+      </section>
+      <div class="controls">
+        <section class="panel session" aria-labelledby="access-title">
+          <div class="section-head"><h2 id="access-title">Sensor session</h2><span id="state" class="pill" role="status">Idle</span></div>
+          <p id="message">Hold the phone comfortably in landscape and enable motion.</p>
+          <button id="enable" class="primary" type="button">Enable motion</button>
+          <div class="pair"><button id="calibrate" type="button" disabled>Calibrate</button><button id="clear" type="button" disabled>Clear calibration</button></div>
+          <p class="small" id="neutral-info">Neutral position unset.</p>
+        </section>
+        <section class="panel readings" aria-labelledby="raw-title">
+          <div class="section-head"><h2 id="raw-title">Raw angles</h2><span class="unit">Degrees</span></div>
+          <dl class="raw-grid">
+            <div><dt>α · alpha</dt><dd id="alpha">—</dd></div>
+            <div><dt>β · beta</dt><dd id="beta">—</dd></div>
+            <div><dt>γ · gamma</dt><dd id="gamma">—</dd></div>
+          </dl>
+          <div class="stream"><span><b id="events">0</b> events</span><span><b id="rate">0</b> Hz</span><span id="angle">Detecting orientation…</span></div>
+        </section>
+      </div>
+    </div>
+    <section class="guide-panel" aria-labelledby="guide-title">
+      <h2 id="guide-title">Run a tilt check</h2>
+      <ol>
+        <li><strong>Set neutral</strong><span>Hold comfortably. Tap Calibrate and hold still until the dot lights up.</span></li>
+        <li><strong>Tilt sideways</strong><span>Lower one side, then the other. Watch both raw angles and the dot.</span></li>
+        <li><strong>Tip the top edge</strong><span>Tip the long top edge away from you, then toward you. Watch which values move.</span></li>
+        <li><strong>Turn and repeat</strong><span>Rotate to the opposite landscape direction. Calibrate again and repeat both motions.</span></li>
+      </ol>
+    </section>
+    <div class="settings-grid">
+      <section class="panel mapping" aria-labelledby="mapping-title">
+        <div class="section-head"><h2 id="mapping-title">Control mapping</h2></div>
+        <label class="sr" for="profile">Source mapping</label>
+        <select id="profile">
+          <option value="original">Original · claude-motion (corrected)</option>
+          <option value="current">Current game · astra-forward</option>
+        </select>
+        <p id="formula" class="formula"></p>
+        <p>Both sources assign the same axes. At exactly +180°, the original keeps +180° and the current game wraps to −180°. The dot shows the target before smoothing, with a 3.5° dead zone and full travel at 20°.</p>
+        <fieldset><legend>Diagnostic overrides</legend>
+          <label><input type="checkbox" id="invert-h"> Invert horizontal</label>
+          <label><input type="checkbox" id="invert-v"> Invert vertical</label>
+        </fieldset>
+      </section>
+      <section class="panel capture" aria-labelledby="capture-title">
+        <div class="section-head"><h2 id="capture-title">Sensor recording</h2><span id="rec-state" class="unit" role="status">Idle</span></div>
+        <p>Start when you’re ready. Each take holds up to 45 seconds or 1,800 events. You can stop sooner and take each motion separately.</p>
+        <div class="pair"><button id="record" type="button">Start recording</button><button id="download" type="button" disabled>Download JSON</button></div>
+        <p class="small" id="rec-info">Raw samples and settings stay in this tab. Download saves a local copy.</p>
+      </section>
+    </div>
+    <details class="panel device">
+      <summary>Device &amp; browser details</summary>
+      <dl id="device-info"></dl>
+      <label for="device-label">Phone and browser label <span class="unit">(optional)</span></label>
+      <input type="text" id="device-label" maxlength="100" placeholder="e.g. iPhone 13 · Brave" autocomplete="off">
+      <p class="small">Use this label to identify your device in the next recording.</p>
+    </details>
+    <div class="reset"><p>Reset stops sensor access and clears the readings, settings and recording from this tab.</p><button type="button" id="reset">Reset session</button></div>
+  </main>
+</body>
+</html>
