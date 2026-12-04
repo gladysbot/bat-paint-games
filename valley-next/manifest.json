@@ -1,0 +1,84 @@
+{
+  "assets": [
+    {
+      "path": "audio.js",
+      "bytes": 1522,
+      "sha256": "b04fdc3971c4ebab8b50208f48fff4a08910ef3b2df184c8d96e95b4ea0a36e1"
+    },
+    {
+      "path": "effects.js",
+      "bytes": 4531,
+      "sha256": "8ee8b56d27cdd0805a308e1e6cf94299723dbd56c747e7f0cdccf18bc58a9bc6"
+    },
+    {
+      "path": "flight.js",
+      "bytes": 3940,
+      "sha256": "dc7a0a334c4000f23c1dc427e5cf24b4be09298efbad63303c9e0cfcbd805704"
+    },
+    {
+      "path": "fonts/OFL.txt",
+      "bytes": 4397,
+      "sha256": "2db08f46f614cf63e96dc99390112b2a1d2c4171370443f510e2163fd4ad40eb"
+    },
+    {
+      "path": "fonts/lilita.woff2",
+      "bytes": 10672,
+      "sha256": "d2575d4fa3632580aafcbcdf6978b3b57e144b90cf5bd9c2c98194f28b869704"
+    },
+    {
+      "path": "game.js",
+      "bytes": 19901,
+      "sha256": "13f3d593ba9670c2f727407338c5ae5b264efd1cbea3a9c2872f1cde4d0109bf"
+    },
+    {
+      "path": "index.html",
+      "bytes": 5642,
+      "sha256": "c2e49ae31552bf6934d01c781c58aadd04a384c304995ce8a5a24d40ef80d48a"
+    },
+    {
+      "path": "journal.js",
+      "bytes": 7215,
+      "sha256": "86b1b8fdc6f99228371c1ece66c19aa7fe8092ad79043bdea7ca692d315d4df4"
+    },
+    {
+      "path": "landmarks.js",
+      "bytes": 9072,
+      "sha256": "29420409d38a4f17d77fc3eb0479bbf91a4e74a33ab32467ff9df417b9ea5625"
+    },
+    {
+      "path": "model.js",
+      "bytes": 8236,
+      "sha256": "3e75d27869a096011c662ef8b6e17b2bb7fca5ba706ca2026a9a14bbd806e216"
+    },
+    {
+      "path": "sky.js",
+      "bytes": 4456,
+      "sha256": "5253c8a78c1e5122e67110052cd9d1e65a8005adcb9d43b7b0092c9006847ecb"
+    },
+    {
+      "path": "style.css",
+      "bytes": 8879,
+      "sha256": "7316eef97b6de4fc8f41c457ebdbfe8c7115a9d118ea1989fc8b271b6e926d1e"
+    },
+    {
+      "path": "tilt.js",
+      "bytes": 5638,
+      "sha256": "9d0740e3d960b80ac001f93b98f048b2b4ce3017b7da37877e507d842ccd7d65"
+    },
+    {
+      "path": "valley.js",
+      "bytes": 11581,
+      "sha256": "a44135617bf4d3363c800f2798eb6890c19e404f12da64a23d243ae0e1a68b43"
+    },
+    {
+      "path": "vendor/three-LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    {
+      "path": "vendor/three.js",
+      "bytes": 748850,
+      "sha256": "ccf5fbb596958fef03e81d631b3316730d9146d0d1cb6a4e99b1fd2388cef573"
+    }
+  ]
+}
